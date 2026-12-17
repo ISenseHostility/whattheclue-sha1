@@ -92,8 +92,8 @@
 				<table class="table-wtc" data-testid="usage-by-model">
 					<thead>
 						<tr>
-							<th>Model</th><th>Task</th><th class="text-right">Requests</th><th class="text-right">Input</th><th class="text-right">Cache write</th>
-							<th class="text-right">Cache read</th><th class="text-right">Output</th><th class="text-right">of which thinking</th><th class="text-right">Cost</th>
+							<th>Model</th><th>Task</th><th class="text-right">Calls</th><th class="text-right">Input</th><th class="text-right">Cache write</th>
+							<th class="text-right">Cache read</th><th class="text-right">Output</th><th class="text-right" title="Thinking tokens are part of the output count">Thinking</th><th class="text-right">Cost</th>
 						</tr>
 					</thead>
 					<tbody>

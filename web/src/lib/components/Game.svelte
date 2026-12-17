@@ -432,7 +432,7 @@
 						<p class="eyebrow mb-2">Stuck? Try one of these</p>
 						<div class="flex flex-wrap gap-2">
 							{#each suggestions as s (s)}
-								<button type="button" class="btn btn-sm text-left font-normal" onclick={() => useSuggestion(s)}>
+								<button type="button" class="btn btn-sm h-auto text-left font-normal whitespace-normal" onclick={() => useSuggestion(s)}>
 									“{s}”
 								</button>
 							{/each}

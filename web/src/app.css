@@ -186,6 +186,7 @@
 		font-size: 0.9375rem;
 		line-height: 1.2;
 		text-decoration: none;
+		white-space: nowrap;
 		transition:
 			background-color 0.15s,
 			border-color 0.15s,
@@ -371,6 +372,9 @@
 	}
 	.table-wtc tr:last-child td {
 		border-bottom: 0;
+	}
+	.table-wtc td.num {
+		white-space: nowrap;
 	}
 	.num {
 		font-family: var(--font-mono);

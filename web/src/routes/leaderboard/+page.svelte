@@ -121,7 +121,7 @@
 		{#if board.me}
 			<Notice tone="good" class="mt-5">
 				You're <strong class="num">#{board.me.rank}</strong> with
-				<strong class="num">{plural(board.me.score, 'guess', 'guesses')}</strong>, listed as <strong>{board.me.name}</strong>.
+				<strong><span class="num">{board.me.score}</span> {board.me.score === 1 ? 'guess' : 'guesses'}</strong>, listed as <strong>{board.me.name}</strong>.
 			</Notice>
 		{:else if board.hint === 'guest_no_alias' && board.is_today}
 			<div class="card mt-5 p-5">

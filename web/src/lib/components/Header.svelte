@@ -44,18 +44,18 @@
 			<span class="tag tag-amber hidden min-[380px]:inline-flex" data-testid="env-indicator" title="This is not the production site">{envLabel}</span>
 		{/if}
 
-		<nav class="ml-auto hidden items-center gap-0.5 md:flex" aria-label="Main">
+		<nav class="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
 			{#each links as l (l.href)}
 				<a
 					href={l.href}
-					class="rounded-lg px-3 py-2 text-[0.9375rem] no-underline transition-colors
+					class="rounded-lg px-3 py-2 text-[0.9375rem] whitespace-nowrap no-underline transition-colors
 					{active(l.href) ? 'bg-raised text-ink' : 'text-soft hover:text-ink'}"
 					aria-current={active(l.href) ? 'page' : undefined}>{l.label}</a
 				>
 			{/each}
 		</nav>
 
-		<div class="ml-auto flex items-center gap-1 md:ml-2">
+		<div class="ml-auto flex items-center gap-1 lg:ml-2">
 			<button
 				class="btn btn-ghost btn-sm !px-2.5"
 				onclick={() => theme.toggle()}
@@ -72,7 +72,7 @@
 			{:else}
 				<a class="btn btn-sm hidden sm:inline-flex" href="/login" data-testid="login-link">Sign in</a>
 			{/if}
-			<button class="btn btn-ghost btn-sm !px-2.5 md:hidden" onclick={() => (menuOpen = true)} aria-label="Open menu" aria-haspopup="dialog" data-testid="menu-button">
+			<button class="btn btn-ghost btn-sm !px-2.5 lg:hidden" onclick={() => (menuOpen = true)} aria-label="Open menu" aria-haspopup="dialog" data-testid="menu-button">
 				<Icon name="menu" />
 			</button>
 		</div>
