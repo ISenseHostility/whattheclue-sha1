@@ -29,6 +29,12 @@ type webApp struct {
 	static http.Handler
 }
 
+// announcerStyleHash is the SHA-256 of the style attribute of SvelteKit's
+// #svelte-announcer element. The stylesheet hides that element as well, so a
+// changed attribute in a future SvelteKit release only produces a console
+// report, never a visual change.
+const announcerStyleHash = "sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo="
+
 var inlineScriptRe = regexp.MustCompile(`(?s)<script(\s[^>]*)?>(.*?)</script>`)
 
 const placeholderIndex = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>__WTC_APP_NAME__</title>
@@ -66,6 +72,9 @@ func newWebApp(fsys fs.FS, cfg *config.Config) (*webApp, error) {
 		"default-src 'self'",
 		strings.TrimSpace("script-src 'self' " + strings.Join(hashes, " ")),
 		"style-src 'self'",
+		// The only inline style in the application is the fixed attribute on
+		// SvelteKit's screen-reader route announcer; it is allowed by hash.
+		"style-src-attr 'unsafe-hashes' '" + announcerStyleHash + "'",
 		"img-src 'self' data:",
 		"font-src 'self'",
 		"connect-src 'self'",
