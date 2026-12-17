@@ -142,7 +142,7 @@
 	<div class="mt-2 flex flex-wrap items-start justify-between gap-4">
 		<div>
 			<div class="flex flex-wrap items-center gap-2">
-				{#if m.status === 'pending'}<span class="tag tag-amber" data-testid="mystery-status">Needs review</span>
+				{#if m.status === 'pending_review'}<span class="tag tag-amber" data-testid="mystery-status">Needs review</span>
 				{:else if m.status === 'rejected'}<span class="tag tag-red" data-testid="mystery-status">Rejected</span>
 				{:else if m.published}<span class="tag tag-green" data-testid="mystery-status">Published</span>
 				{:else if m.game_date}<span class="tag" data-testid="mystery-status">Scheduled</span>

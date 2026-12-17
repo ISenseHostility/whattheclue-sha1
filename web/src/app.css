@@ -43,6 +43,7 @@
 	--ink-soft: #bdb5a3;
 	--ink-mute: #938b7a;
 	--amber: #e2ab4b;
+	--amber-text: #e2ab4b;
 	--amber-soft: rgba(226, 171, 75, 0.12);
 	--on-amber: #1b1406;
 	--green: #7fc98d;
@@ -66,6 +67,8 @@
 	--ink-soft: #49443a;
 	--ink-mute: #6a6455;
 	--amber: #8f5b00;
+	/* Small amber text on tinted backgrounds needs a darker shade to keep 4.5:1. */
+	--amber-text: #7a4d00;
 	--amber-soft: rgba(143, 91, 0, 0.1);
 	--on-amber: #fff9ec;
 	--green: #256f37;
@@ -336,7 +339,7 @@
 	}
 	.tag-amber {
 		border-color: var(--amber);
-		color: var(--amber);
+		color: var(--amber-text);
 		background: var(--amber-soft);
 	}
 	.tag-red {

@@ -22,6 +22,17 @@
 	}
 	let { draft = $bindable(), issues = [], busy = false, submitLabel, onsubmit, oncancel }: Props = $props();
 
+	let problems = $state<HTMLDivElement | null>(null);
+
+	// The save button is at the bottom of a long form; bring the list of
+	// problems into view when the server sends one back.
+	$effect(() => {
+		if (issues.length && problems) {
+			problems.scrollIntoView({ block: 'center', behavior: 'auto' });
+			problems.focus({ preventScroll: true });
+		}
+	});
+
 	const lines = (v: string) =>
 		v
 			.split('\n')
@@ -52,12 +63,14 @@
 	data-testid="mystery-form"
 >
 	{#if issues.length}
-		<Notice tone="bad">
-			<p class="font-medium">Please fix the following:</p>
-			<ul class="mt-1 list-disc pl-5">
-				{#each issues as issue (issue)}<li>{issue}</li>{/each}
-			</ul>
-		</Notice>
+		<div bind:this={problems} tabindex="-1" class="rounded-xl" data-testid="mystery-issues">
+			<Notice tone="bad">
+				<p class="font-medium">Please fix the following:</p>
+				<ul class="mt-1 list-disc pl-5">
+					{#each issues as issue (issue)}<li>{issue}</li>{/each}
+				</ul>
+			</Notice>
+		</div>
 	{/if}
 
 	<div class="grid gap-4 sm:grid-cols-[1fr_12rem_8rem]">

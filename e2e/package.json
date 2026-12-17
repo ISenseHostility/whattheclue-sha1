@@ -1,0 +1,21 @@
+{
+	"name": "whattheclue-e2e",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Browser end-to-end tests for WhatTheClue. They run against a real server with the deterministic mock AI provider.",
+	"scripts": {
+		"test": "playwright test",
+		"test:headed": "playwright test --headed",
+		"screenshots": "playwright test --config playwright.screens.config.ts",
+		"report": "playwright show-report",
+		"check": "tsc --noEmit -p ."
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.10.0",
+		"@playwright/test": "1.63.0",
+		"@types/node": "^22.0.0",
+		"playwright-core": "1.63.0",
+		"typescript": "^5.6.0"
+	}
+}

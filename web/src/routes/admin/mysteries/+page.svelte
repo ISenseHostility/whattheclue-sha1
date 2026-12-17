@@ -18,7 +18,7 @@
 
 	const filters = [
 		['', 'All'],
-		['pending', 'Needs review'],
+		['pending_review', 'Needs review'],
 		['unscheduled', 'Approved, unscheduled'],
 		['scheduled', 'Scheduled'],
 		['published', 'Published'],
@@ -67,7 +67,7 @@
 										<span class="block text-xs text-mute">{m.source}{m.kind === 'tutorial' ? ' · tutorial' : ''}</span>
 									</td>
 									<td>
-										{#if m.status === 'pending'}<span class="tag tag-amber">Needs review</span>
+										{#if m.status === 'pending_review'}<span class="tag tag-amber">Needs review</span>
 										{:else if m.status === 'rejected'}<span class="tag tag-red">Rejected</span>
 										{:else if m.locked}<span class="tag tag-green">Published</span>
 										{:else if m.game_date}<span class="tag">Scheduled</span>

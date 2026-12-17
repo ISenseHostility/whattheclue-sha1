@@ -502,12 +502,25 @@ type ScheduleRow struct {
 
 // Schedule returns one row per date in [from, to], including empty days.
 func (q *Queries) Schedule(ctx context.Context, from, to gametime.Date) ([]ScheduleRow, error) {
+	return q.schedule(ctx, from, to, false)
+}
+
+// ScheduleWithPinned is Schedule plus every later date that already has a
+// mystery pinned to it, so a mystery scheduled far ahead stays visible.
+func (q *Queries) ScheduleWithPinned(ctx context.Context, from, to gametime.Date) ([]ScheduleRow, error) {
+	return q.schedule(ctx, from, to, true)
+}
+
+func (q *Queries) schedule(ctx context.Context, from, to gametime.Date, pinned bool) ([]ScheduleRow, error) {
 	rows, err := q.db.Query(ctx, `
 		SELECT to_char(g.day, 'YYYY-MM-DD'), d.number, m.id, m.title, m.category, m.difficulty, COALESCE(m.locked, false)
-		FROM generate_series($1::date, $2::date, interval '1 day') AS g(day)
+		FROM generate_series($1::date,
+		         CASE WHEN $3 THEN GREATEST($2::date, (SELECT max(game_date) FROM daily_assignments)) ELSE $2::date END,
+		         interval '1 day') AS g(day)
 		LEFT JOIN daily_assignments d ON d.game_date = g.day::date
 		LEFT JOIN mysteries m ON m.id = d.mystery_id
-		ORDER BY g.day`, dateArg(from), dateArg(to))
+		WHERE g.day <= $2::date OR d.game_date IS NOT NULL
+		ORDER BY g.day`, dateArg(from), dateArg(to), pinned)
 	if err != nil {
 		return nil, err
 	}

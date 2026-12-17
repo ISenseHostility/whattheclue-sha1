@@ -19,10 +19,8 @@
 		benchmark: 'Benchmark'
 	};
 	const ms = (v: number) => (v >= 10_000 ? (v / 1000).toFixed(1) + ' s' : Math.round(v) + ' ms');
-	const count = (c: Record<string, number>, prefix: string) =>
-		Object.entries(c)
-			.filter(([k]) => k.startsWith(prefix + ':'))
-			.reduce((a, [, v]) => a + v, 0);
+	// Counts are keyed "status:source"; this dashboard is about AI-generated mysteries.
+	const count = (c: Record<string, number>, status: string) => c[`${status}:ai`] ?? 0;
 </script>
 
 <svelte:head><title>AI & costs — Admin — WhatTheClue</title></svelte:head>
@@ -60,7 +58,7 @@
 				<Stat label="Prompt cache hit rate" value={percent(u.cache_hit_rate)} sub="input tokens read from cache" tone={u.cache_hit_rate > 0.5 ? 'good' : 'default'} />
 				<Stat label="Verdict cache hit rate" value={percent(u.evaluation_cache_hit_rate)} sub="guesses answered without a model call" />
 				<Stat label="Failed requests" value={u.failures_24h} sub="last 24 h · {u.failures_30d} in 30 days" tone={u.failures_24h > 0 ? 'warn' : 'good'} />
-				<Stat label="Mysteries generated" value={count(d.mystery_counts, 'approved') + count(d.mystery_counts, 'pending') + count(d.mystery_counts, 'rejected')} sub="{count(d.mystery_counts, 'rejected')} rejected · {count(d.mystery_counts, 'pending')} awaiting review" />
+				<Stat label="Mysteries generated" value={count(d.mystery_counts, 'approved') + count(d.mystery_counts, 'pending_review') + count(d.mystery_counts, 'rejected')} sub="{count(d.mystery_counts, 'rejected')} rejected · {count(d.mystery_counts, 'pending_review')} awaiting review" />
 				<Stat
 					label="Buffer"
 					value="{d.buffer.scheduled_ahead + d.buffer.approved_unassigned} / {d.buffer_target}"
@@ -177,7 +175,7 @@
 						{#each u.generation_costs as g (g.mystery_id)}
 							<tr>
 								<td><a class="text-ink hover:text-amber" href="/admin/mysteries/{g.mystery_id}">{g.title}</a></td>
-								<td><span class="tag {g.status === 'rejected' ? 'tag-red' : g.status === 'pending' ? 'tag-amber' : 'tag-green'}">{g.status}</span></td>
+								<td><span class="tag {g.status === 'rejected' ? 'tag-red' : g.status === 'pending_review' ? 'tag-amber' : 'tag-green'}">{g.status === 'pending_review' ? 'needs review' : g.status}</span></td>
 								<td class="num text-right">{g.requests}</td>
 								<td class="num text-right text-ink">{usd(g.cost_usd, 4)}</td>
 							</tr>

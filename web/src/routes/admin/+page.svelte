@@ -8,7 +8,7 @@
 	const taskNames: Record<string, string> = {
 		assign_dates: 'Assign mysteries to dates',
 		lock_published: 'Lock published mysteries',
-		replenish: 'Refill the buffer',
+		replenish_buffer: 'Refill the buffer',
 		cleanup: 'Housekeeping'
 	};
 </script>
@@ -52,7 +52,7 @@
 				/>
 			</div>
 			<div class="mt-3 flex flex-wrap gap-2.5">
-				<a class="btn btn-sm" href="/admin/mysteries?status=pending">Review queue</a>
+				<a class="btn btn-sm" href="/admin/mysteries?status=pending_review">Review queue</a>
 				<a class="btn btn-sm" href="/admin/schedule">Schedule</a>
 				<a class="btn btn-sm" href="/admin/ai">AI dashboard</a>
 			</div>

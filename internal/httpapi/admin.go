@@ -717,7 +717,7 @@ func (s *Server) adminUsage(r *http.Request, c *reqCtx) (any, error) {
 
 func (s *Server) adminScheduleView(r *http.Request, c *reqCtx) (any, error) {
 	today := s.cal.Today()
-	rows, err := s.st.Schedule(r.Context(), today.AddDays(-7), today.AddDays(s.cfg.BufferDays+14))
+	rows, err := s.st.ScheduleWithPinned(r.Context(), today.AddDays(-7), today.AddDays(s.cfg.BufferDays+14))
 	if err != nil {
 		return nil, err
 	}

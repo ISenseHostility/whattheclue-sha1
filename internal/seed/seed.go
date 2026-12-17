@@ -89,8 +89,11 @@ func Apply(ctx context.Context, st *store.Store, list []generator.Candidate, opt
 			}
 		}
 		m := c.ToMystery(store.MysteryApproved, "seed")
+		// Each seed gets its own timestamp so that "oldest first" scheduling
+		// follows the order of the file instead of depending on random ids.
+		at := now.Add(time.Duration(i) * time.Millisecond)
 		err := st.Tx(ctx, func(q *store.Queries) error {
-			_, err := q.InsertMystery(ctx, m, now)
+			_, err := q.InsertMystery(ctx, m, at)
 			return err
 		})
 		if err != nil {

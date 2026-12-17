@@ -63,7 +63,7 @@ export interface Overview {
 
 export interface MysteryListItem {
 	id: string;
-	status: 'pending' | 'approved' | 'rejected';
+	status: 'pending_review' | 'approved' | 'rejected';
 	source: string;
 	kind: string;
 	title: string;
@@ -112,7 +112,7 @@ export interface Review {
 export interface MysteryDetail {
 	id: string;
 	kind: string;
-	status: 'pending' | 'approved' | 'rejected';
+	status: 'pending_review' | 'approved' | 'rejected';
 	source: string;
 	title: string;
 	story: string;

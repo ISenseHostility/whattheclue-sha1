@@ -322,7 +322,10 @@
 					<span class="tag">Archive</span>
 				{/if}
 			</div>
-			<h1 class="mt-4 text-[2rem] leading-[1.1] sm:text-[2.6rem]" data-testid="title">{game.title}</h1>
+			<!-- The practice case sits inside the how-to-play page, which has its own main heading. -->
+			<svelte:element this={game.kind === 'tutorial' ? 'h3' : 'h1'} class="mt-4 font-serif text-[2rem] leading-[1.1] text-ink sm:text-[2.6rem]" data-testid="title">
+				{game.title}
+			</svelte:element>
 			<p class="mt-5 font-serif text-[1.2rem] leading-[1.65] text-ink sm:text-[1.3rem]" data-testid="story">
 				{game.story}
 			</p>
@@ -349,19 +352,20 @@
 			<ol class="mt-5 space-y-3" data-testid="fragments">
 				{#each game.fragments as f (f.position)}
 					<li
-						class="fragment {f.discovered ? (f.guess_seq ? 'is-found' : 'is-shown') : 'is-hidden'}"
+						class="fragment {f.discovered ? 'is-found' : f.text != null ? 'is-shown' : 'is-hidden'}"
 						data-testid="fragment"
 						data-discovered={f.discovered}
+						data-visible={f.text != null}
 					>
 						<span class="fragment-no num" aria-hidden="true">{String(f.position).padStart(2, '0')}</span>
-						{#if f.discovered}
+						{#if f.text != null}
 							<div class="min-w-0 flex-1 {fresh.includes(f.position) ? 'animate-reveal' : ''}">
 								<p class="font-serif text-[1.125rem] leading-[1.6] text-ink">{f.text}</p>
 								<p class="mt-1.5 font-mono text-[0.6875rem] tracking-wider text-mute uppercase">
-									{#if f.guess_seq}
-										<span class="text-green">Uncovered</span> · guess {f.guess_seq}
+									{#if f.discovered}
+										<span class="text-green">Uncovered</span>{#if f.guess_seq} · guess {f.guess_seq}{/if}
 									{:else}
-										Revealed
+										Revealed after giving up
 									{/if}
 								</p>
 							</div>
