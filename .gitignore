@@ -1,0 +1,35 @@
+# Build output
+/bin/
+/dist/
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+/web/build/
+/web/.svelte-kit/
+node_modules/
+
+# Local configuration and secrets (never commit these)
+.env
+.env.*
+!.env.example
+/deploy/*.env
+!/deploy/*.env.example
+/secrets/
+*.pem
+*.key
+
+# Test and tooling output
+/web/test-results/
+/web/playwright-report/
+/e2e/test-results/
+/e2e/playwright-report/
+/e2e/.tmp/
+coverage.out
+coverage.html
+*.test
+*.log
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

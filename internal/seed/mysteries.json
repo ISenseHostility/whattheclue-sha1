@@ -1,0 +1,377 @@
+[
+  {
+    "kind": "tutorial",
+    "title": "The Last Photograph",
+    "category": "crime",
+    "difficulty": 1,
+    "story": "A man takes a photograph of himself in his hotel room. After looking at the photograph, he immediately flees the hotel.",
+    "question": "Why?",
+    "premise_summary": "A hotel guest's mirror selfie reveals an intruder hiding under his bed; he fakes a phone call, leaves calmly and calls the police.",
+    "fragments": [
+      {
+        "body": "A man was staying in a hotel for work. Before going to bed, he took a photograph of himself in the mirror opposite his bed, so the picture also showed the room behind him.",
+        "required_facts": ["The photograph showed his bed and the room behind him (for example because he took it in a mirror)"],
+        "optional_facts": ["He was on a business trip", "The mirror was opposite the bed"],
+        "criteria": "Identified when the guess makes clear that the photo captured the bed or the room behind him: a mirror selfie, the bed visible in the picture, or seeing something under the bed in the photo all count."
+      },
+      {
+        "body": "When examining the photograph, he noticed a human hand sticking out from underneath the bed.",
+        "required_facts": ["In the photograph he saw that a person was hiding under his bed"],
+        "optional_facts": ["What he saw was a hand"],
+        "criteria": "Identified when the guess says someone (an intruder, a person, a hand or other body part) was hidden under the bed and that he saw this in the photo. A hidden camera, a ghost or a stain contradicts it."
+      },
+      {
+        "body": "Realizing that someone was hiding in his room, he pretended to make a phone call and calmly left the room.",
+        "required_facts": ["He pretended nothing was wrong and left the room calmly so the hidden person would not realise he knew"],
+        "optional_facts": ["He faked a phone call"],
+        "criteria": "Identified when the guess says he acted normal / kept calm / made up an excuse (such as a fake phone call) to get out without alerting the person. 'He ran away screaming' contradicts it."
+      },
+      {
+        "body": "He contacted the police, who discovered an intruder waiting underneath his bed for him to fall asleep.",
+        "required_facts": ["He called the police (or hotel security), who found the intruder"],
+        "optional_facts": ["The intruder was waiting for him to fall asleep"],
+        "criteria": "Identified when the guess says he alerted the police, reception or security and the hidden person was found or arrested."
+      }
+    ]
+  },
+  {
+    "title": "The Quiet Applause",
+    "category": "misunderstanding",
+    "difficulty": 2,
+    "story": "A young pianist finishes the most important concert of her life. Not a single person in the packed hall claps. The room stays completely silent — and she bows, beaming, with tears of joy in her eyes.",
+    "question": "Why is she so happy?",
+    "premise_summary": "A pianist plays for a deaf audience that feels the music through vibrations and applauds silently in sign language; her deaf parents experience her playing for the first time.",
+    "fragments": [
+      {
+        "body": "The concert was held at a school for the deaf. Almost everyone in the audience, including the pianist's own parents, could not hear.",
+        "required_facts": ["The audience was deaf and could not hear"],
+        "optional_facts": ["It took place at a school for the deaf"],
+        "criteria": "Identified when the guess states that the audience (or most of it) was deaf or hard of hearing."
+      },
+      {
+        "body": "They experienced the music through its vibrations: the grand piano stood on a hollow wooden stage, and the listeners sat barefoot or held balloons that trembled with every note.",
+        "required_facts": ["The audience experienced the music by feeling its vibrations"],
+        "optional_facts": ["They held balloons or sat barefoot on a wooden floor"],
+        "criteria": "Identified when the guess says they felt the music or its vibrations (through the floor, balloons, their bodies or similar). How exactly is optional."
+      },
+      {
+        "body": "Instead of clapping, the audience raised their hands and waved them in the air — applause in sign language. The hall was silent, but it was a standing ovation.",
+        "required_facts": ["The audience applauded silently by waving their raised hands, which is applause in sign language"],
+        "optional_facts": ["It was a standing ovation"],
+        "criteria": "Identified when the guess says they applauded in a silent, visual way such as waving hands or signing. 'They liked it' alone is not enough."
+      },
+      {
+        "body": "Her parents are deaf and had never been able to share her music. Tonight, for the first time, she watched them experience her playing.",
+        "required_facts": ["Her own parents are deaf and could experience her music for the first time"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says the pianist's parents (or close family) are deaf and this concert finally let them experience her playing. Only saying 'the audience was deaf' is not enough for this fragment."
+      }
+    ]
+  },
+  {
+    "title": "The Number She Dials",
+    "category": "psychological",
+    "difficulty": 3,
+    "story": "Every evening at nine, a woman dials the same number, listens for a few seconds without saying a word, and hangs up. Tonight, for the first time, the phone rings and a stranger says hello. Within a week, she finally cancels the contract.",
+    "question": "What is going on?",
+    "premise_summary": "A woman calls her missing husband's phone nightly to hear his voicemail greeting; when a finder answers, the phone's location leads to his remains and gives her closure.",
+    "fragments": [
+      {
+        "body": "The number belonged to her husband, who vanished on a solo hike in the mountains more than a year ago. Neither he nor his phone was ever found.",
+        "required_facts": ["The number is the phone of her husband, who is missing or dead"],
+        "optional_facts": ["He vanished on a mountain hike", "His phone was never found"],
+        "criteria": "Identified when the guess says the number belongs to her husband or partner (or another loved one) who has died or disappeared. How he vanished is optional."
+      },
+      {
+        "body": "She kept paying for his phone contract for one reason: every call went straight to voicemail, and for a few seconds she could hear his voice in the greeting.",
+        "required_facts": ["She calls to hear his voice on the voicemail greeting"],
+        "optional_facts": ["She kept paying for his contract"],
+        "criteria": "Identified when the guess says she calls to hear his recorded voice or voicemail greeting. 'She misses him' alone is not enough."
+      },
+      {
+        "body": "Tonight the call did not go to voicemail. The phone was switched on, because somebody had found it and charged it.",
+        "required_facts": ["Somebody found the lost phone and switched it on, which is why it rang and was answered"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says the stranger found the missing phone and turned it on or charged it. A guess that the number was reassigned to a new customer contradicts this fragment."
+      },
+      {
+        "body": "The stranger was a shepherd who had discovered a backpack in a ravine after the snow melted. With that location, rescuers found her husband's remains within days. She could bury him — and stop calling.",
+        "required_facts": ["The place where the phone was found led to her husband's body being found, which gave her closure"],
+        "optional_facts": ["The finder was a shepherd", "The backpack lay in a ravine after the snow melted"],
+        "criteria": "Identified when the guess says the phone's location led to her husband (his body) being found, giving her certainty or closure. Who found it is optional."
+      }
+    ]
+  },
+  {
+    "title": "The Considerate Burglar",
+    "category": "crime",
+    "difficulty": 4,
+    "story": "A man breaks into a stranger's house in the middle of the evening. He steals nothing, leaves two hundred euros on the kitchen table, and walks out past the doorbell camera without hiding his face. When the police arrest him the next day, he is relieved.",
+    "question": "Why did he do it?",
+    "premise_summary": "A man stages a harmless, well-filmed break-in to give himself an alibi for the contract killing of his business partner at the same hour.",
+    "fragments": [
+      {
+        "body": "He picked that house because of its doorbell camera. He wanted to be filmed clearly, with the exact time stamped on the recording.",
+        "required_facts": ["He deliberately let the camera record him because he wanted proof that he was there"],
+        "optional_facts": ["The recording carried a time stamp"],
+        "criteria": "Identified when the guess says he wanted to be caught on camera, or wanted his presence at that house recorded or noticed."
+      },
+      {
+        "body": "The money was to pay for the lock he broke. By stealing nothing and paying for the damage, he made sure the charge would be as minor as possible.",
+        "required_facts": ["He kept the offence deliberately minor: the money paid for the damage he caused"],
+        "optional_facts": ["He broke a lock"],
+        "criteria": "Identified when the guess says the money was compensation for the damage, or that he wanted the offence to be as trivial as possible on purpose."
+      },
+      {
+        "body": "What he needed was an alibi: undeniable proof that he was on the other side of the city at that precise moment.",
+        "required_facts": ["The break-in was meant to give him an alibi"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says he wanted an alibi, or proof that he was somewhere else at that time."
+      },
+      {
+        "body": "At that same hour, his business partner was killed by a man he had hired. A small break-in was a cheap price for being the one suspect who could prove he was elsewhere.",
+        "required_facts": ["At the same time a serious crime that he had arranged took place elsewhere: the killing of his business partner"],
+        "optional_facts": ["The victim was his business partner", "He had hired a killer"],
+        "criteria": "Identified when the guess says a serious crime (a murder or similar) that he arranged, or would be the obvious suspect for, happened at the same time somewhere else. Who the victim was is optional. 'He personally committed another crime at that moment' contradicts the alibi."
+      }
+    ]
+  },
+  {
+    "title": "The 3:07",
+    "category": "seemingly_supernatural",
+    "difficulty": 3,
+    "story": "Every night at exactly 3:07, an old music box in an antique shop plays three notes all by itself. The new owner stays up to catch the ghost. The next morning, she writes an urgent letter to the railway company.",
+    "question": "What did she discover?",
+    "premise_summary": "A 'haunted' music box is set off nightly by a freight train in a reopened tunnel directly under an antique shop, whose vibrations are also cracking the building.",
+    "fragments": [
+      {
+        "body": "There was no ghost. At 3:07 the shelves trembled, and the vibration nudged the music box's worn mechanism just far enough to release three notes.",
+        "required_facts": ["Vibrations shaking the shop set off the music box"],
+        "optional_facts": ["The mechanism was worn"],
+        "criteria": "Identified when the guess says the music box is triggered by vibration, shaking or trembling. 'It is not a ghost' alone is not enough."
+      },
+      {
+        "body": "The vibration came from a heavy freight train that passes at the same time every night.",
+        "required_facts": ["A train passing at the same time every night causes the vibration"],
+        "optional_facts": ["It is a freight train"],
+        "criteria": "Identified when the guess names a train passing on a nightly schedule as the cause."
+      },
+      {
+        "body": "The surprise was where it passed: the old railway tunnel, which everyone believed had been closed for decades, runs directly underneath the shop — and it had quietly been reopened.",
+        "required_facts": ["The train runs through a tunnel directly underneath the shop"],
+        "optional_facts": ["The tunnel was believed closed and had been reopened"],
+        "criteria": "Identified when the guess says the railway or its tunnel runs beneath the building. A line that merely passes nearby is only partial."
+      },
+      {
+        "body": "She wrote to the railway because fresh cracks were spreading across her cellar wall. The trains were not just playing her music box; they were slowly damaging the building.",
+        "required_facts": ["Her letter was about damage to her building, such as cracks, caused by the trains"],
+        "optional_facts": ["The cracks were in the cellar wall"],
+        "criteria": "Identified when the guess says she complained or warned about structural damage, cracks or danger to the building from the trains. A complaint only about noise is partial."
+      }
+    ]
+  },
+  {
+    "title": "Twenty-Three Degrees",
+    "category": "technology",
+    "difficulty": 2,
+    "story": "A couple on holiday abroad get an alert on their phone: someone has just turned the thermostat in their empty house up to 23 degrees. They did not ask anyone to check on the house. They hug each other, overjoyed, and book the first flight home.",
+    "question": "Why are they so happy?",
+    "premise_summary": "A smart-thermostat alert tells holidaying parents that their estranged son, who always set it to 23 degrees, has come home to reconcile.",
+    "fragments": [
+      {
+        "body": "The app showed that the thermostat had been turned by hand, on the dial in the hallway. Someone was inside the house — someone who had let themselves in with a key.",
+        "required_facts": ["Someone they know was inside the house and had let themselves in with a key"],
+        "optional_facts": ["The thermostat was turned by hand on the dial"],
+        "criteria": "Identified when the guess says a person they know came into the house or let themselves in. A technical glitch or a burglar contradicts it."
+      },
+      {
+        "body": "They knew at once who it was. Only one person ever set it to exactly 23: their son, who had always complained that the house was freezing.",
+        "required_facts": ["The person in the house was their son"],
+        "optional_facts": ["He always set the thermostat to exactly 23 degrees"],
+        "criteria": "Identified when the guess says the person is their son or child. Another relative is only partial."
+      },
+      {
+        "body": "He had walked out after a bitter argument two years earlier, and they had not heard a word from him since.",
+        "required_facts": ["Their son had been estranged from them and out of contact after an argument"],
+        "optional_facts": ["It had been two years"],
+        "criteria": "Identified when the guess says they had lost contact with him: estranged, ran away, missing, or not on speaking terms for a long time."
+      },
+      {
+        "body": "They had never changed the locks and still kept his key under the same flowerpot, hoping. He had come home for Christmas to surprise them — and found the house empty and cold.",
+        "required_facts": ["He had come home of his own accord to reconcile or surprise them, and found the house empty"],
+        "optional_facts": ["His key was still under the flowerpot", "It was Christmas"],
+        "criteria": "Identified when the guess says the son returned on his own initiative to make up, visit or surprise them while they were away. The key and the season are optional."
+      }
+    ]
+  },
+  {
+    "title": "The Salty Loaves",
+    "category": "historical",
+    "difficulty": 3,
+    "story": "In 1943, in an occupied village, the baker's bread sometimes comes out far too salty. Nobody ever complains; people just hurry home with their loaves. After the war, the village puts up a plaque in the baker's honour.",
+    "question": "What was his secret?",
+    "premise_summary": "A wartime baker who supplies the occupying garrison uses over-salted bread as a secret signal warning villagers hiding refugees of raids.",
+    "fragments": [
+      {
+        "body": "The salty bread was a signal. The baker and the villagers had secretly agreed on it: when the morning loaves tasted of salt, danger was coming.",
+        "required_facts": ["The salty bread was a secret warning signal to the villagers"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says the salt was a deliberate code, signal or warning."
+      },
+      {
+        "body": "He knew because he was forced to bake for the occupying garrison. Whenever their bread order suddenly doubled, extra soldiers were arriving — and that meant a raid the next day.",
+        "required_facts": ["He learned about coming raids because he baked for the occupying soldiers"],
+        "optional_facts": ["A doubled bread order meant reinforcements and a raid the next day"],
+        "criteria": "Identified when the guess explains how he knew: he supplied or served the soldiers and learned or deduced their plans (overheard them, bigger orders, and so on)."
+      },
+      {
+        "body": "Several families were hiding refugees in their attics and cellars. On salty mornings they moved them into the forest before the soldiers came to search.",
+        "required_facts": ["Villagers were hiding people and used the warning to move them to safety before the searches"],
+        "optional_facts": ["They were moved into the forest"],
+        "criteria": "Identified when the guess says the warning let hidden or wanted people (refugees, Jews, resistance members) escape or be hidden in time."
+      },
+      {
+        "body": "The soldiers never suspected a thing: their own bread, baked separately, always tasted perfectly normal. In two years, not one hidden person in the village was found.",
+        "required_facts": ["The soldiers never noticed the signal because their own bread tasted normal"],
+        "optional_facts": ["Nobody in hiding was ever found"],
+        "criteria": "Identified when the guess says the occupiers did not notice or could not detect the signal, for example because only the villagers' bread was salty."
+      }
+    ]
+  },
+  {
+    "title": "Watering in the Rain",
+    "category": "accident",
+    "difficulty": 2,
+    "story": "It is pouring with rain. A man stands in his garden holding a hose, spraying water at full blast. Half an hour later, firefighters are cutting open his neighbour's garage, and the whole street thanks him.",
+    "question": "What was he doing?",
+    "premise_summary": "A man hoses his neighbour's garage door in the rain after seeing raindrops turn to steam on it; a charging e-bike battery is burning inside, next to gas bottles.",
+    "fragments": [
+      {
+        "body": "He was not watering his plants. He was aiming the hose at his neighbour's garage door, trying to keep it cool.",
+        "required_facts": ["He was spraying the neighbour's garage door to cool it, not watering his garden"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says he was hosing down or cooling the garage, or fighting a fire there."
+      },
+      {
+        "body": "The rain itself had given it away: wherever raindrops landed on the metal door, they hissed and turned to steam. Something behind it was burning.",
+        "required_facts": ["He noticed the fire because the rain turned to steam on the hot garage door"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says the rain evaporated, steamed or hissed on the hot door or wall, revealing the heat. 'He saw smoke' is only partial."
+      },
+      {
+        "body": "Inside, the battery of an electric bike had caught fire while charging.",
+        "required_facts": ["The fire was caused by a charging battery of an electric bike"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess names a battery or charging device (e-bike, scooter, electric car) as the source of the fire. 'There was a fire' alone is only partial."
+      },
+      {
+        "body": "The neighbours were away on holiday. Because he called the fire brigade and kept the door cool until they arrived, the flames never reached the gas bottles stored at the back — or the houses on either side.",
+        "required_facts": ["By calling the fire brigade and cooling the door he prevented an explosion or the fire spreading to the houses"],
+        "optional_facts": ["The neighbours were away on holiday", "Gas bottles were stored in the garage"],
+        "criteria": "Identified when the guess says he prevented a bigger disaster: an explosion, or the fire spreading to gas bottles, the house or the street."
+      }
+    ]
+  },
+  {
+    "title": "The Man Who Never Waved",
+    "category": "dark_humor",
+    "difficulty": 2,
+    "story": "Every morning, a woman waves at the old man sitting in the window across the street. He never waves back. After a month, she rings his doorbell with a homemade cake, determined to break the ice. The person who opens the door laughs until she cries.",
+    "question": "Why?",
+    "premise_summary": "A new neighbour spends a month greeting an 'old man' in a window who is really a tailor's dummy a widow dressed in her late husband's clothes; the two women become friends.",
+    "fragments": [
+      {
+        "body": "The 'old man' was not a person at all. It was a tailor's dummy, dressed in a cardigan and a flat cap, sitting in an armchair by the window.",
+        "required_facts": ["The old man in the window was not a living person but a dummy or mannequin"],
+        "optional_facts": ["It wore a cardigan and a flat cap"],
+        "criteria": "Identified when the guess says the man is a mannequin, doll, dummy, statue, cardboard figure or similar. 'He is dead' (a corpse) or 'he is blind' contradicts it."
+      },
+      {
+        "body": "The woman who opened the door had put it there herself. It wore the clothes of her husband, who had died the year before.",
+        "required_facts": ["The widow who lives there placed the figure in the window, dressed in her dead husband's clothes"],
+        "optional_facts": ["He died the year before"],
+        "criteria": "Identified when the guess says the woman of the house put the figure there and that it represents, or is dressed as, her late husband."
+      },
+      {
+        "body": "He had spent every morning in that armchair, watching the street. She could not bear the sight of the empty chair, so she filled it.",
+        "required_facts": ["She did it out of grief, because she could not bear his empty chair at the window"],
+        "optional_facts": ["He used to sit there every morning"],
+        "criteria": "Identified when the guess gives grief, missing him, or not wanting the chair or window to be empty as the reason. 'To deter burglars' is a different reason and only partial."
+      },
+      {
+        "body": "In a whole year, the new neighbour was the first person who had ever said good morning to him. The widow invited her in, they shared the cake, and now two women wave at each other every morning.",
+        "required_facts": ["The widow was touched by the greeting and the two women became friends"],
+        "optional_facts": ["They shared the cake"],
+        "criteria": "Identified when the guess says the widow was moved or delighted rather than offended, and the two became friends or now greet each other."
+      }
+    ]
+  },
+  {
+    "title": "Seat 14B",
+    "category": "coincidence",
+    "difficulty": 3,
+    "story": "On a long flight, a man chats with the stranger in the next seat. Proudly, she shows him a photo of the house she is about to move into. He turns pale, excuses himself, and asks the cabin crew to radio the police.",
+    "question": "What did he see?",
+    "premise_summary": "A man on a plane learns his seat neighbour has 'rented' his own house from a swindler while he was abroad, and has police waiting at the cash handover.",
+    "fragments": [
+      {
+        "body": "The house in the photo was his own. He recognised his front door, his apple tree, even his bicycle against the wall.",
+        "required_facts": ["The house in the photo was the man's own house"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says it is his house: he owns it or lives there."
+      },
+      {
+        "body": "He had been working abroad for six months. In his absence, a swindler had advertised the empty house online, using photos from an old sales listing, and 'rented' it to her.",
+        "required_facts": ["A swindler had rented his house to her without his knowledge: a rental scam"],
+        "optional_facts": ["He had been abroad for six months", "The photos came from an old listing"],
+        "criteria": "Identified when the guess says she was the victim of a scam: someone who is not the owner rented or sold her the house."
+      },
+      {
+        "body": "She had already transferred a large deposit, and had agreed to hand over the rest in cash when the 'landlord' gave her the keys at the airport.",
+        "required_facts": ["She was about to pay the swindler the rest of the money in cash when they met on arrival"],
+        "optional_facts": ["She had already transferred a deposit"],
+        "criteria": "Identified when the guess says a meeting or handover with the fake landlord was still to come, where she would pay him or receive the keys."
+      },
+      {
+        "body": "That was why he hurried: the police were waiting in the arrivals hall, and the swindler was arrested as he held out his hand for the envelope.",
+        "required_facts": ["He alerted the police so the swindler could be arrested at the handover"],
+        "optional_facts": [],
+        "criteria": "Identified when the guess says the police were called to catch or arrest the fraudster when he showed up to meet her."
+      }
+    ]
+  },
+  {
+    "title": "The Last Self-Portrait",
+    "category": "hidden_identity",
+    "difficulty": 4,
+    "story": "A museum unveils the long-lost final self-portrait of a celebrated painter, dead for thirty years. An elderly cleaner pauses with her mop, studies the canvas, and says quietly: 'That is not him. That is me.' She is telling the truth.",
+    "question": "How is that possible?",
+    "premise_summary": "A museum cleaner is the widow who secretly painted all of a famous male painter's works, including a 'self-portrait' of herself in his clothes, provable by her hidden initials.",
+    "fragments": [
+      {
+        "body": "She was the painter's wife — and the real artist. Every one of the famous canvases had been painted by her.",
+        "required_facts": ["She, not the famous man, painted the celebrated works: she was the real artist"],
+        "optional_facts": ["She was his wife"],
+        "criteria": "Identified when the guess says she actually painted his works, or that he took the credit for her paintings."
+      },
+      {
+        "body": "In the 1960s no gallery would look at a woman's work, so they made a pact: she painted, he signed and played the genius in public. When he died, she was too afraid of being called a fraud to speak.",
+        "required_facts": ["They passed her work off as his because galleries would not accept the work of a woman"],
+        "optional_facts": ["She stayed silent after his death for fear of being called a fraud"],
+        "criteria": "Identified when the guess gives the reason for the deception: the art world of the time would not accept or buy work by a woman, so he was the public face."
+      },
+      {
+        "body": "The 'self-portrait' really was a self-portrait: she had painted herself as a young woman, wearing his coat and hat as a private joke. Experts simply assumed the figure was him.",
+        "required_facts": ["The portrait shows her: she painted herself, dressed in his clothes"],
+        "optional_facts": ["It was a private joke", "Experts assumed it was him"],
+        "criteria": "Identified when the guess says the painting depicts her own face or figure, for example herself in his clothes, and was wrongly assumed to be him. 'She was the model for a painting he made' is only partial."
+      },
+      {
+        "body": "She had taken the cleaning job to be near her paintings. To prove her claim, she pointed to what nobody had ever noticed: her initials, hidden in a reflection in every single canvas.",
+        "required_facts": ["She could prove it with her initials hidden in the paintings"],
+        "optional_facts": ["She took the cleaning job to be near her paintings"],
+        "criteria": "Identified when the guess says there is hidden proof inside the works themselves, such as her concealed initials or signature. Other kinds of proof (letters, X-rays, DNA) are only partial."
+      }
+    ]
+  }
+]

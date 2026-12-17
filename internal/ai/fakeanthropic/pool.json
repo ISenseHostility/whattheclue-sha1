@@ -1,0 +1,308 @@
+{
+  "good": [
+    {
+      "title": "The Stopped Clock",
+      "category": "historical",
+      "difficulty": 3,
+      "story": "The clock on the village church tower has shown ten past four for sixty years. The council finally votes to have it repaired. The oldest woman in the village begs them not to. After she has explained, the council votes again, unanimously, to leave it exactly as it is.",
+      "question": "What did she tell them?",
+      "premise_summary": "A church clock was stopped by hand at the minute of a mine disaster as a memorial, and newcomers on the council nearly repaired it.",
+      "fragments": [
+        {
+          "body": "The clock is not broken. It was stopped by hand, on purpose, and has been kept that way ever since.",
+          "required_facts": ["The clock was stopped deliberately; it is not broken"],
+          "optional_facts": ["It was stopped by hand"],
+          "criteria": "The guess must say the clock was stopped on purpose. 'The clock has sentimental value' alone is only partial."
+        },
+        {
+          "body": "Ten past four is the minute at which, sixty years ago, the village mine collapsed and thirty-one miners lost their lives.",
+          "required_facts": ["The time on the clock is the moment of a disaster in which villagers died"],
+          "optional_facts": ["It was a mine collapse", "Thirty-one miners died"],
+          "criteria": "Any deadly disaster or tragedy at that exact time counts; the kind of disaster is not required. A single private death is only partial."
+        },
+        {
+          "body": "The woman's father, the sexton, climbed the tower that evening and stopped the hands himself, so that the village would never forget. The stopped clock became its memorial.",
+          "required_facts": ["The stopped clock serves as a memorial to the victims"],
+          "optional_facts": ["Her father, the sexton, stopped it"],
+          "criteria": "The guess must state that the clock is a memorial or monument to the dead. Who stopped it is optional."
+        },
+        {
+          "body": "The council members had all moved to the village in recent years and had never heard the story. Instead of repairing the clock, they paid for a plaque beneath it with the thirty-one names.",
+          "required_facts": ["The council members were newcomers who did not know the history"],
+          "optional_facts": ["They added a plaque with the names"],
+          "criteria": "The guess must explain why the council did not know: they were new to the village or the story had been forgotten."
+        }
+      ]
+    },
+    {
+      "title": "The Cold Spot",
+      "category": "seemingly_supernatural",
+      "difficulty": 3,
+      "story": "In an old farmhouse, one spot in the hallway is always ice-cold, even in midsummer, and the family dog refuses to walk across it. The new owners call a builder instead of a priest. A month later, the regional museum sends them a letter of thanks.",
+      "question": "What was under the hallway?",
+      "premise_summary": "A cold spot in a farmhouse hallway is caused by a forgotten sealed cellar in which church silver was hidden during the war; the owners donate it to a museum.",
+      "fragments": [
+        {
+          "body": "The cold was not a ghost but a draught. Cool air seeped up through the floorboards from a hollow space directly underneath the hallway.",
+          "required_facts": ["Cold air came up from a hollow space or cellar under the floor"],
+          "optional_facts": ["It seeped through the floorboards"],
+          "criteria": "The guess must name a physical cause below the floor: a cellar, a well, a hollow space. 'A draught from a window' is contradicted."
+        },
+        {
+          "body": "The dog avoided the spot because the boards there sounded hollow and smelled of stale, damp air. It sensed the empty room below long before the people did.",
+          "required_facts": ["The dog sensed the hollow space, by smell or sound"],
+          "optional_facts": ["The boards sounded hollow"],
+          "criteria": "The guess must give a natural reason for the dog's behaviour connected to the space below. 'Dogs sense ghosts' is contradicted."
+        },
+        {
+          "body": "The builder lifted the boards and found a small cellar that had been bricked up and forgotten. Inside stood crates of silver from the village church, hidden there during the war.",
+          "required_facts": ["In the sealed cellar valuables had been hidden long ago and forgotten"],
+          "optional_facts": ["It was church silver", "It was hidden during the war"],
+          "criteria": "The guess must say that something valuable or historic was hidden in the forgotten cellar. What exactly it was is optional."
+        },
+        {
+          "body": "The owners did not keep the treasure. They gave it to the regional museum, which put it on display and wrote to thank them.",
+          "required_facts": ["The owners donated what they found to the museum"],
+          "optional_facts": ["The museum displayed it"],
+          "criteria": "The guess must say the find was given or reported to the museum. 'They sold it' is contradicted."
+        }
+      ]
+    },
+    {
+      "title": "Salesman of the Year",
+      "category": "dark_humor",
+      "difficulty": 3,
+      "story": "A vacuum-cleaner salesman sells forty machines in a single street in one afternoon and is named Salesman of the Year. A week later he is fired, and his company sends every house in that street a letter of apology and a refund.",
+      "question": "How did he sell so many?",
+      "premise_summary": "A vacuum salesman forged a council health warning about a dust-mite outbreak to scare a street into buying, and was exposed when a resident thanked the council.",
+      "fragments": [
+        {
+          "body": "He did not persuade anyone. He frightened them. Every household believed that its home was infested and that an ordinary vacuum cleaner would not help.",
+          "required_facts": ["He scared the residents into buying with a false health threat in their homes"],
+          "optional_facts": ["The threat was dust mites"],
+          "criteria": "The guess must say the buyers were frightened by an invented danger. 'He was very charming' or 'he gave discounts' is contradicted."
+        },
+        {
+          "body": "The day before his visit, he had pushed a forged letter from the town council through every door, warning of a dangerous outbreak of dust mites in the street.",
+          "required_facts": ["He delivered a forged official warning letter beforehand"],
+          "optional_facts": ["It appeared to come from the town council"],
+          "criteria": "The guess must include a fake official notice or letter that he sent himself. Merely lying at the door is only partial."
+        },
+        {
+          "body": "The fraud came out when a grateful resident telephoned the council to thank it for the warning. The council had never heard of any outbreak.",
+          "required_facts": ["He was exposed when a resident contacted the real council about the warning"],
+          "optional_facts": ["The resident wanted to say thank you"],
+          "criteria": "The guess must explain how the lie was discovered through the real authority. 'Someone complained to the company' is only partial."
+        },
+        {
+          "body": "The company dismissed him the same day, took back his prize, and returned the money to all forty customers with its apologies.",
+          "required_facts": ["The company refunded the customers because the sales were based on fraud"],
+          "optional_facts": ["He lost his prize"],
+          "criteria": "The guess must connect the refund and apology to the sales having been obtained by deception."
+        }
+      ]
+    },
+    {
+      "title": "The Empty Frame",
+      "category": "crime",
+      "difficulty": 4,
+      "story": "At night, a thief cuts a painting worth millions out of its frame in a small gallery and slips away unseen. In the morning the gallery owner finds the empty frame on the wall, smiles, and calmly makes a single phone call.",
+      "question": "Why is the owner smiling?",
+      "premise_summary": "A gallery owner, tipped off about a theft, hung a copy with a tracker in it; the stolen copy led police to the thief and his buyer.",
+      "fragments": [
+        {
+          "body": "The painting the thief took was not the original. It was a copy, and the real painting was safe in a bank vault.",
+          "required_facts": ["The stolen painting was a copy, not the original"],
+          "optional_facts": ["The original was in a bank vault"],
+          "criteria": "The guess must say the thief took a fake or copy. 'The painting was insured' is contradicted."
+        },
+        {
+          "body": "The owner had expected the theft. A week earlier an informant had warned him, so he swapped the paintings himself and left the alarm switched off.",
+          "required_facts": ["The owner knew in advance that a theft was planned and prepared for it"],
+          "optional_facts": ["An informant warned him", "He left the alarm off"],
+          "criteria": "The guess must say the owner expected the burglary. That he was involved in the theft for insurance money is contradicted."
+        },
+        {
+          "body": "Sewn into the back of the copy was a tracking device. The owner's phone call was to the police, who simply followed the signal.",
+          "required_facts": ["The copy contained a tracker that let the police follow it"],
+          "optional_facts": ["It was sewn into the canvas"],
+          "criteria": "The guess must include a hidden tracker or transmitter in the stolen item. 'Cameras filmed him' is only partial."
+        },
+        {
+          "body": "The signal led to a warehouse where the thief was handing the painting to the collector who had ordered it. Both were arrested, and other stolen works were recovered.",
+          "required_facts": ["The trap also caught the buyer who had ordered the theft"],
+          "optional_facts": ["Other stolen works were found"],
+          "criteria": "The guess must say that the aim was to catch the person behind the theft, the buyer or client, not only the thief."
+        }
+      ]
+    },
+    {
+      "title": "The Late Reply",
+      "category": "technology",
+      "difficulty": 3,
+      "story": "A man gets a text message from his own number: 'Do not take the 8:15 today.' Uneasy, he stays at home. The 8:15 train runs on time and nothing happens to it. Still, he is grateful for that message for the rest of his life.",
+      "question": "Who sent it, and why is he grateful?",
+      "premise_summary": "A child texts her father from his old tablet so he will stay home for her birthday; because he stays, he is there to save his own father after a collapse.",
+      "fragments": [
+        {
+          "body": "The message was sent from his old tablet, which lay in a drawer and was still linked to his phone number.",
+          "required_facts": ["The message came from an old device of his that was still linked to his number"],
+          "optional_facts": ["It was a tablet in a drawer"],
+          "criteria": "The guess must explain the own-number sender through a second device or account of his. 'A hacker' or 'his future self' is contradicted."
+        },
+        {
+          "body": "His seven-year-old daughter had typed it. It was her birthday, and she wanted her father to stay at home instead of going to work.",
+          "required_facts": ["His child sent it because she wanted him to stay at home"],
+          "optional_facts": ["It was her birthday", "She was seven"],
+          "criteria": "The guess must name his child as the sender with the wish to keep him home. Another family member with the same motive is only partial."
+        },
+        {
+          "body": "Nothing was wrong with the train. The warning was a child's trick and had nothing to do with any danger on the railway.",
+          "required_facts": ["There was no real danger to the train; the warning was invented"],
+          "optional_facts": [],
+          "criteria": "The guess must say the warning was not based on any real threat. 'The train was sabotaged but it failed' is contradicted."
+        },
+        {
+          "body": "Because he stayed, he was in the house when his own elderly father collapsed in the kitchen an hour later. He started resuscitation at once, and his father survived.",
+          "required_facts": ["Because he was at home he could save a family member who had a medical emergency"],
+          "optional_facts": ["It was his elderly father", "He resuscitated him"],
+          "criteria": "The guess must say that staying home let him save someone's life in an emergency. Who it was is optional."
+        }
+      ]
+    }
+  ],
+  "weak": {
+    "stages": [
+      {
+        "title": "The Night Bus",
+        "category": "coincidence",
+        "difficulty": 2,
+        "story": "A bus driver on the last night route stops at an empty stop every night, opens the doors, waits, and drives on. One night a passenger asks him why, and gets off the bus in tears.",
+        "question": "Why does he stop?",
+        "premise_summary": "A night bus driver stops at an empty stop out of habit for a passenger who died; the passenger who asks is her daughter.",
+        "fragments": [
+          {
+            "body": "For years an old woman boarded at that stop every night after her cleaning shift.",
+            "required_facts": ["A regular passenger used to board at that stop every night"],
+            "optional_facts": ["She was a cleaner"],
+            "criteria": "The guess must mention a regular passenger at that stop."
+          },
+          {
+            "body": "It was very sad.",
+            "required_facts": [],
+            "optional_facts": [],
+            "criteria": ""
+          },
+          {
+            "body": "The woman died, but the driver keeps stopping for her.",
+            "required_facts": ["The regular passenger died and the driver still stops in her memory"],
+            "optional_facts": [],
+            "criteria": "The guess must say the passenger died and the stop is a tribute."
+          }
+        ]
+      },
+      {
+        "title": "The Night Bus",
+        "category": "coincidence",
+        "difficulty": 2,
+        "story": "A bus driver on the last night route stops at the same empty stop every night, opens the doors, waits half a minute, and drives on. One night a young passenger asks him why. He answers, and she gets off the bus in tears.",
+        "question": "Why does he stop?",
+        "premise_summary": "A night bus driver stops at an empty stop in memory of a passenger who died; the passenger who asks is her daughter.",
+        "fragments": [
+          {
+            "body": "For eleven years an old woman boarded at that stop every night after her cleaning shift at the hospital. She and the driver always exchanged a few words.",
+            "required_facts": ["A regular passenger used to board at that stop every night"],
+            "optional_facts": ["She was a hospital cleaner"],
+            "criteria": "The guess must mention a regular passenger at that stop. A relative of the driver living there is only partial."
+          },
+          {
+            "body": "Last winter the regular passenger stopped coming, and the driver learned that the woman who boarded there every night had died.",
+            "required_facts": ["A regular passenger who used to board at that stop every night died"],
+            "optional_facts": [],
+            "criteria": "The guess must say that the regular passenger died."
+          },
+          {
+            "body": "He still stops and opens the doors for her every night. It is his private way of honouring her, and nobody at the bus company has ever objected to the half minute.",
+            "required_facts": ["The driver keeps stopping as a tribute to her memory"],
+            "optional_facts": ["The company tolerates it"],
+            "criteria": "The guess must say the stop is a ritual or tribute for the dead passenger. 'He hopes she will come back' is only partial."
+          },
+          {
+            "body": "The young passenger who asked was the old woman's daughter. She had taken the night bus to see the route her mother had travelled, and had not known that anyone else still remembered her.",
+            "required_facts": ["The passenger who asked was the dead woman's daughter"],
+            "optional_facts": ["She was retracing her mother's route"],
+            "criteria": "The guess must identify the crying passenger as a close relative of the dead woman."
+          }
+        ]
+      },
+      {
+        "title": "The Night Bus",
+        "category": "coincidence",
+        "difficulty": 2,
+        "story": "A bus driver on the last night route stops at the same empty stop every night, opens the doors, waits half a minute, and drives on. One night a young passenger asks him why. He answers, and she gets off the bus in tears.",
+        "question": "Why does he stop?",
+        "premise_summary": "A night bus driver stops at an empty stop in memory of a passenger who died; the passenger who asks is her daughter.",
+        "fragments": [
+          {
+            "body": "For eleven years an old woman boarded at that stop every night after her cleaning shift at the hospital. She and the driver always exchanged a few words.",
+            "required_facts": ["A regular passenger used to board at that stop every night"],
+            "optional_facts": ["She was a hospital cleaner"],
+            "criteria": "The guess must mention a regular passenger at that stop. A relative of the driver living there is only partial."
+          },
+          {
+            "body": "Last winter she did not appear for a week. A colleague of hers told the driver that she had died in her sleep.",
+            "required_facts": ["The woman had died"],
+            "optional_facts": ["A colleague told him"],
+            "criteria": "The guess must say that the woman he used to pick up is dead."
+          },
+          {
+            "body": "He still stops and opens the doors for her every night. It is his private way of honouring her, and nobody at the bus company has ever objected to the half minute.",
+            "required_facts": ["The driver keeps stopping as a tribute to her memory"],
+            "optional_facts": ["The company tolerates it"],
+            "criteria": "The guess must say the stop is a ritual or tribute for the dead passenger. 'He hopes she will come back' is only partial."
+          },
+          {
+            "body": "The young passenger who asked was the old woman's daughter. She had taken the night bus to see the route her mother had travelled, and had not known that anyone else still remembered her.",
+            "required_facts": ["The passenger who asked was the dead woman's daughter"],
+            "optional_facts": ["She was retracing her mother's route"],
+            "criteria": "The guess must identify the crying passenger as a close relative of the dead woman."
+          }
+        ]
+      }
+    ]
+  },
+  "unoriginal": {
+    "title": "The Tenth Floor",
+    "category": "misunderstanding",
+    "difficulty": 1,
+    "story": "A man lives on the tenth floor of an apartment building. Every morning he takes the lift down to the ground floor. Every evening he rides it up to the seventh floor and climbs the stairs the rest of the way, unless it is raining.",
+    "question": "Why does he do that?",
+    "premise_summary": "A very short man cannot reach the lift button for the tenth floor unless he has an umbrella with him.",
+    "fragments": [
+      {
+        "body": "The man is very short, and the buttons in the lift are arranged in a tall vertical row.",
+        "required_facts": ["The man is too short to reach the higher lift buttons"],
+        "optional_facts": [],
+        "criteria": "The guess must say that he cannot reach the button because of his height."
+      },
+      {
+        "body": "The highest button he can reach by himself is the one for the seventh floor, so he gets out there and walks up the last three flights.",
+        "required_facts": ["The seventh floor is the highest button within his reach"],
+        "optional_facts": [],
+        "criteria": "The guess must say that seven is the highest floor he can select."
+      },
+      {
+        "body": "On rainy days he carries an umbrella, and with its tip he can press the button for the tenth floor and ride all the way home without any climbing at all.",
+        "required_facts": ["When it rains he uses his umbrella to press the button"],
+        "optional_facts": [],
+        "criteria": "The guess must mention using the umbrella to reach the button."
+      },
+      {
+        "body": "Going down in the morning is never a problem, because the button for the ground floor is the lowest one on the panel and well within his reach every single day.",
+        "required_facts": ["The ground-floor button is low enough for him to reach"],
+        "optional_facts": [],
+        "criteria": "The guess must explain why going down is no problem."
+      }
+    ]
+  }
+}
