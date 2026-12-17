@@ -50,7 +50,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				if rec == http.ErrAbortHandler {
+				if err, ok := rec.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 					panic(rec)
 				}
 				s.log.Error("panic in handler", "request_id", requestIDFrom(r.Context()), "panic", fmt.Sprint(rec), "stack", string(debug.Stack()))
@@ -363,7 +363,9 @@ func (s *Server) originAllowed(r *http.Request) bool {
 }
 
 func (s *Server) cookie(value string, maxAge int) *http.Cookie {
-	return &http.Cookie{
+	// Secure follows SESSION_COOKIE_SECURE, which the configuration forces to
+	// true in production; plain-HTTP local development needs it off.
+	return &http.Cookie{ //nolint:gosec // see above
 		Name:     s.cfg.SessionCookieName,
 		Value:    value,
 		Path:     "/",
@@ -395,7 +397,7 @@ func (s *Server) actorOf(sess *store.Session) game.Actor {
 func (s *Server) loadSession(r *http.Request, c *reqCtx) error {
 	ck, err := r.Cookie(s.cfg.SessionCookieName)
 	if err != nil || !auth.ValidTokenFormat(ck.Value) {
-		return nil
+		return nil //nolint:nilerr // no cookie or a malformed one simply means "no session"
 	}
 	now := s.cal.Now()
 	hash := auth.HashToken(ck.Value)

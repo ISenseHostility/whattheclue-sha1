@@ -374,7 +374,7 @@ func (c *Client) Complete(ctx context.Context, req Request) (*Response, error) {
 
 	rec.Success = true
 	c.record(rec)
-	return &Response{Text: text.String(), Usage: usage, Model: string(msg.Model), RequestID: msg.ID, Latency: latency, CostUSD: cost}, nil
+	return &Response{Text: text.String(), Usage: usage, Model: msg.Model, RequestID: msg.ID, Latency: latency, CostUSD: cost}, nil
 }
 
 func (c *Client) buildParams(req Request) anthropic.MessageNewParams {
@@ -389,7 +389,7 @@ func (c *Client) buildParams(req Request) anthropic.MessageNewParams {
 	// Adaptive thinking with an explicit effort level. No sampling parameters
 	// (temperature, top_p, top_k) are ever sent: current models reject them.
 	params := anthropic.MessageNewParams{
-		Model:     anthropic.Model(req.Model.Model),
+		Model:     req.Model.Model,
 		MaxTokens: int64(req.Model.MaxTokens),
 		System:    system,
 		Thinking:  anthropic.ThinkingConfigParamUnion{OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{}},

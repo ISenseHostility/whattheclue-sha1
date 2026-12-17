@@ -288,7 +288,7 @@ func (s *Server) handleResetRequest(r *http.Request, c *reqCtx) (any, error) {
 	generic := map[string]any{"ok": true, "message": "If an account exists for that address, we've sent a link to reset the password."}
 	email, err := auth.NormalizeEmail(in.Email)
 	if err != nil {
-		return generic, nil
+		return generic, nil //nolint:nilerr // an invalid address gets the same answer as an unknown one
 	}
 	if ok, _ := s.limiter.Allow("reset:"+email, 3, time.Hour); !ok {
 		return generic, nil

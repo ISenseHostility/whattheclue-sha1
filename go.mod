@@ -2,6 +2,8 @@ module github.com/isensehostility/whattheclue
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.24.0
 	github.com/jackc/pgx/v5 v5.13.0

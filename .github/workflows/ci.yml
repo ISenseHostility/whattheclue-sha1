@@ -1,0 +1,266 @@
+name: CI
+
+# Every push and pull request is linted, tested (unit, database, browser) and
+# built into an image that is scanned. Images are published only from main and
+# from release tags, always under immutable tags. Nothing here deploys to
+# production; see deploy.yml.
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*.*.*"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  # Configurable registry: set the repository variables REGISTRY and IMAGE_NAME
+  # to publish somewhere other than ghcr.io/<owner>/<repo>.
+  REGISTRY: ${{ vars.REGISTRY || 'ghcr.io' }}
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || github.repository }}
+
+jobs:
+  go:
+    name: Go lint and tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: wtc
+          POSTGRES_PASSWORD: wtc
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wtc"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal tools)" || (gofmt -l cmd internal tools; exit 1)
+      - name: go vet
+        run: go vet ./cmd/... ./internal/... ./tools/...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          # Built with the toolchain from go.mod so it always understands it.
+          install-mode: goinstall
+          version: latest
+          args: ./cmd/... ./internal/... ./tools/...
+      - name: Unit and database integration tests
+        env:
+          TEST_DATABASE_URL: postgres://wtc:wtc@127.0.0.1:5432/postgres?sslmode=disable
+          REQUIRE_DB: "1"
+        run: go test -race ./cmd/... ./internal/... ./tools/...
+      - name: Vulnerability check (Go dependencies)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./cmd/... ./internal/...
+
+  frontend:
+    name: Frontend lint, type check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - run: npm run build
+      - name: No source maps or server settings in the production bundle
+        working-directory: .
+        run: |
+          ! find internal/webui/dist -name '*.map' | grep .
+          ! grep -R -l -E 'ANTHROPIC_API_KEY|SESSION_SECRET|POSTGRES_PASSWORD|sk-ant-' internal/webui/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webui-dist
+          path: internal/webui/dist
+          include-hidden-files: true
+          retention-days: 3
+
+  e2e:
+    name: Browser end-to-end tests
+    runs-on: ubuntu-latest
+    needs: frontend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: wtc
+          POSTGRES_PASSWORD: wtc
+          POSTGRES_DB: wtc_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wtc"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: webui-dist
+          path: internal/webui/dist
+      - name: Install test dependencies and browser
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Playwright (mock AI provider)
+        working-directory: e2e
+        env:
+          CI: "true"
+          E2E_DATABASE_URL: postgres://wtc:wtc@127.0.0.1:5432/wtc_e2e?sslmode=disable
+        run: npx playwright test --trace off
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+  image:
+    name: Image build, scan and stack check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: whattheclue:ci
+          build-args: |
+            VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image runs as non-root and refuses the mock provider in production
+        run: |
+          docker run --rm whattheclue:ci version
+          test "$(docker inspect -f '{{.Config.User}}' whattheclue:ci)" = "nonroot:nonroot"
+          if docker run --rm -e APP_ENV=production -e AI_PROVIDER=mock whattheclue:ci serve; then
+            echo "the mock provider must be refused in production"; exit 1
+          fi
+      - name: Vulnerability scan
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: whattheclue:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+      - name: Swarm stacks and Compose file render
+        run: |
+          docker swarm init >/dev/null
+          make stack-config
+          docker compose config -q
+
+  publish:
+    name: Publish image
+    runs-on: ubuntu-latest
+    needs: [go, frontend, e2e, image]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tags.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          # Defaults work for ghcr.io; set these secrets for another registry.
+          username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+      - name: Immutable tags
+        id: tags
+        run: |
+          image="$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+          sha_tag="sha-${GITHUB_SHA::12}"
+          tags="${image}:${sha_tag}"
+          tag="${sha_tag}"
+          version="${sha_tag}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tags="${tags},${image}:${GITHUB_REF_NAME}"
+            tag="${GITHUB_REF_NAME}"
+            version="${GITHUB_REF_NAME}"
+          fi
+          {
+            echo "image=${image}"
+            echo "tags=${tags}"
+            echo "tag=${tag}"
+            echo "version=${version}"
+            echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Refuse to overwrite a release tag
+        if: github.ref_type == 'tag'
+        run: |
+          if docker manifest inspect "${{ steps.tags.outputs.image }}:${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "${GITHUB_REF_NAME} is already published; release tags are immutable"; exit 1
+          fi
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            VERSION=${{ steps.tags.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILT=${{ steps.tags.outputs.built }}
+          cache-from: type=gha
+      - name: Summary
+        run: |
+          {
+            echo "### Published"
+            echo '```'
+            echo "${{ steps.tags.outputs.tags }}" | tr ',' '\n'
+            echo '```'
+            echo "Deploy with **APP_IMAGE_TAG=${{ steps.tags.outputs.tag }}**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-staging:
+    name: Deploy to staging (optional)
+    runs-on: ubuntu-latest
+    needs: publish
+    # Opt in with the repository variable STAGING_AUTO_DEPLOY=true and the
+    # secret PORTAINER_STAGING_WEBHOOK_URL. Production is never deployed here.
+    if: github.ref == 'refs/heads/main' && vars.STAGING_AUTO_DEPLOY == 'true'
+    environment: staging
+    steps:
+      - name: Trigger the Portainer stack webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.PORTAINER_STAGING_WEBHOOK_URL }}
+          TAG: ${{ needs.publish.outputs.tag }}
+        run: |
+          if [ -z "${WEBHOOK_URL}" ]; then
+            echo "PORTAINER_STAGING_WEBHOOK_URL is not set; nothing to do."; exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST "${WEBHOOK_URL}?APP_IMAGE_TAG=${TAG}" -o /dev/null
+          echo "Staging was asked to deploy ${TAG}." >> "$GITHUB_STEP_SUMMARY"

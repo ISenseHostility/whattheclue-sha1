@@ -300,7 +300,7 @@ func (e *Evaluator) ask(ctx context.Context, m *Mystery, guess string, model con
 		lastErr = err
 		e.log.Warn("evaluator output rejected by validation", "attempt", attempt+1, "purpose", purpose, "reason", err.Error())
 	}
-	return nil, fmt.Errorf("%w: %v", ErrInvalidResponse, lastErr)
+	return nil, fmt.Errorf("%w: %w", ErrInvalidResponse, lastErr)
 }
 
 // Parse validates raw model output against the mystery. Nothing from the model

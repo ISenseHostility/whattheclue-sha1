@@ -165,9 +165,7 @@ func Decide(c *Critique, fragments int) (decision string, reasons []string) {
 	if c.Verdict == DecisionApprove && len(reasons) == 0 {
 		return DecisionApprove, nil
 	}
-	for _, x := range c.RequiredChanges {
-		reasons = append(reasons, x)
-	}
+	reasons = append(reasons, c.RequiredChanges...)
 	if len(reasons) == 0 {
 		reasons = append(reasons, "editor asked for a revision: "+c.Summary)
 	}

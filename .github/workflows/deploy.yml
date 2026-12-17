@@ -1,0 +1,68 @@
+name: Deploy
+
+# Deployments are always started by a person: choose the environment and an
+# image tag that CI already published. Production additionally waits for the
+# approval rules of the "production" GitHub environment, when configured.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        required: true
+        default: staging
+        options: [staging, production]
+      image_tag:
+        description: Published image tag (for example sha-0123456789ab or v1.2.3)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ${{ vars.REGISTRY || 'ghcr.io' }}
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || github.repository }}
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.image_tag }} to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check the tag format
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          if ! printf '%s' "${TAG}" | grep -Eq '^(sha-[0-9a-f]{12}|v[0-9]+\.[0-9]+\.[0-9]+)$'; then
+            echo "image_tag must be an immutable tag: sha-<12 hex digits> or vMAJOR.MINOR.PATCH"; exit 1
+          fi
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+      - name: The image must exist
+        env:
+          TAG: ${{ inputs.image_tag }}
+        run: |
+          image="$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+          docker manifest inspect "${image}:${TAG}" >/dev/null
+      - name: Trigger the Portainer stack webhook
+        env:
+          TAG: ${{ inputs.image_tag }}
+          WEBHOOK_URL: ${{ inputs.environment == 'production' && secrets.PORTAINER_PRODUCTION_WEBHOOK_URL || secrets.PORTAINER_STAGING_WEBHOOK_URL }}
+        run: |
+          if [ -z "${WEBHOOK_URL}" ]; then
+            echo "No Portainer webhook secret is configured for ${{ inputs.environment }}."
+            echo "Set APP_IMAGE_TAG=${TAG} in the Portainer stack and choose 'Update the stack' instead."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST "${WEBHOOK_URL}?APP_IMAGE_TAG=${TAG}" -o /dev/null
+          echo "Asked Portainer to deploy ${TAG} to ${{ inputs.environment }}." >> "$GITHUB_STEP_SUMMARY"

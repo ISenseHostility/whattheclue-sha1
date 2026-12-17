@@ -410,7 +410,7 @@ func Main(args []string, out io.Writer) error {
 	fmt.Fprint(out, Markdown(reports, d))
 	if *jsonOut != "" {
 		b, _ := json.MarshalIndent(map[string]any{"dataset_version": d.Version, "reports": reports}, "", "  ")
-		if err := os.WriteFile(*jsonOut, append(b, '\n'), 0o644); err != nil {
+		if err := os.WriteFile(*jsonOut, append(b, '\n'), 0o600); err != nil {
 			return err
 		}
 	}

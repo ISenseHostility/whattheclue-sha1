@@ -182,7 +182,7 @@ func parse(raw string) (subject, body string) {
 	if dec, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
 		subject = dec
 	}
-	var rd io.Reader = m.Body
+	rd := m.Body
 	if strings.EqualFold(m.Header.Get("Content-Transfer-Encoding"), "quoted-printable") {
 		rd = quotedprintable.NewReader(rd)
 	}

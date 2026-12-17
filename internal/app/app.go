@@ -86,7 +86,7 @@ func New(cfg *config.Config, opt Options) (*App, error) {
 		if err != nil {
 			return nil, fmt.Errorf("start mock AI provider: %w", err)
 		}
-		baseURL, apiKey = url, "mock-key-not-a-secret"
+		baseURL, apiKey = url, "mock-key-not-a-secret" //nolint:gosec // placeholder for the in-process simulator
 		log.Warn("using the MOCK AI provider: guesses and generated mysteries are not produced by Claude", "environment", cfg.Env)
 	case config.ProviderAnthropic:
 	default:

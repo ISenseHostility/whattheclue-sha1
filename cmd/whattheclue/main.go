@@ -266,7 +266,7 @@ func readPassword() (string, error) {
 		return pw, nil
 	}
 	if path := os.Getenv("ADMIN_PASSWORD_FILE"); path != "" {
-		b, err := os.ReadFile(path)
+		b, err := os.ReadFile(path) //nolint:gosec // the operator chooses this path (a Docker secret)
 		if err != nil {
 			return "", err
 		}
@@ -359,7 +359,7 @@ func healthcheck() error {
 		port = "8080"
 	}
 	client := &http.Client{Timeout: 3 * time.Second}
-	resp, err := client.Get("http://" + net.JoinHostPort("127.0.0.1", port) + "/readyz")
+	resp, err := client.Get("http://" + net.JoinHostPort("127.0.0.1", port) + "/readyz") //nolint:gosec // always loopback
 	if err != nil {
 		return err
 	}
