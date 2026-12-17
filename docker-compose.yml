@@ -1,0 +1,81 @@
+# WhatTheClue — local development with Docker Compose.
+#
+#   docker compose up --build            → http://localhost:8080
+#   docker compose --profile mail up     → also a local mail catcher on :8025
+#
+# This file is for local use only. It runs the deterministic mock AI provider
+# by default, so no API key is needed. The Swarm stacks for staging and
+# production live in deploy/.
+
+name: whattheclue
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        VERSION: dev
+    image: whattheclue:dev
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      APP_PORT: "8080"
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Amsterdam}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-info}
+      POSTGRES_HOST: db
+      POSTGRES_DB: whattheclue
+      POSTGRES_USER: whattheclue
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      # "mock" needs no key. Set AI_PROVIDER=anthropic and ANTHROPIC_API_KEY in
+      # a local .env file to play against Claude.
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
+      MYSTERY_BUFFER_DAYS: ${MYSTERY_BUFFER_DAYS:-5}
+      SEED_MYSTERIES: "true"
+      SEED_BACKFILL_DAYS: ${SEED_BACKFILL_DAYS:-5}
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-do-not-use-anywhere-else}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-WhatTheClue <no-reply@localhost>}
+      SMTP_TLS: ${SMTP_TLS:-none}
+      # Optional: create an administrator on first start (all three or none).
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8080}:8080"
+    stop_grace_period: 40s
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: whattheclue
+      POSTGRES_USER: whattheclue
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whattheclue -d whattheclue"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Catches outgoing email so verification and reset links can be read at
+  # http://localhost:8025/messages. Start with: SMTP_HOST=mail docker compose --profile mail up
+  mail:
+    profiles: ["mail"]
+    image: whattheclue:dev
+    command: ["smtp-sink", "--smtp", "0.0.0.0:1025", "--http", "0.0.0.0:8025"]
+    environment:
+      APP_ENV: development
+    healthcheck:
+      disable: true
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db-data:

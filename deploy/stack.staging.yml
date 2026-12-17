@@ -1,0 +1,219 @@
+# WhatTheClue — STAGING stack for Docker Swarm (deploy through Portainer).
+#
+# Values written as ${NAME} come from the stack's environment variables in
+# Portainer (Stacks → Add stack → Environment variables, or "Load variables
+# from .env file" with deploy/staging.env.example as the template).
+#
+# Staging is completely separate from production: its own database, volume,
+# secrets, session cookie, AI key and budget, and network alias. Both stacks
+# can run on the same Swarm at the same time.
+# Secrets are Swarm secrets created beforehand; see deploy/README.md.
+#
+# Nothing is published on the host. Nginx Proxy Manager reaches the app over
+# the existing external overlay network under the alias ${APP_NETWORK_ALIAS}.
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/isensehostility/whattheclue}:${APP_IMAGE_TAG:?APP_IMAGE_TAG is required}
+    environment:
+      APP_NAME: ${APP_NAME:-WhatTheClue}
+      APP_ENV: staging
+      # Staging is never indexed and shows a small "Staging" label in the header.
+      APP_NOINDEX: "true"
+      APP_PORT: ${APP_PORT:-8080}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?APP_PUBLIC_URL is required}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Amsterdam}
+      APP_LOCALE: ${APP_LOCALE:-en}
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-info}
+      APP_IMAGE: ${APP_IMAGE:-ghcr.io/isensehostility/whattheclue}
+      APP_IMAGE_TAG: ${APP_IMAGE_TAG}
+
+      # Database: the app builds its connection string from these values and
+      # reads the password from the Swarm secret.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-whattheclue_staging}
+      POSTGRES_USER: ${POSTGRES_USER:-whattheclue_staging}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      DATABASE_MAX_CONNS: ${DATABASE_MAX_CONNS:-10}
+
+      # AI: "anthropic" (real Claude requests with staging's own key) or "mock"
+      # (the deterministic simulator; no key needed, verdicts are rule-based).
+      # With "mock" the anthropic_api_key secret may hold any placeholder text.
+      AI_PROVIDER: ${AI_PROVIDER:-anthropic}
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      AI_GENERATION_MODEL: ${AI_GENERATION_MODEL:-claude-sonnet-5-5}
+      AI_GENERATION_EFFORT: ${AI_GENERATION_EFFORT:-high}
+      AI_GENERATION_MAX_TOKENS: ${AI_GENERATION_MAX_TOKENS:-16000}
+      AI_VALIDATION_MODEL: ${AI_VALIDATION_MODEL:-claude-sonnet-5-5}
+      AI_VALIDATION_EFFORT: ${AI_VALIDATION_EFFORT:-high}
+      AI_VALIDATION_MAX_TOKENS: ${AI_VALIDATION_MAX_TOKENS:-16000}
+      AI_EVALUATION_MODEL: ${AI_EVALUATION_MODEL:-claude-haiku-5-5}
+      AI_EVALUATION_EFFORT: ${AI_EVALUATION_EFFORT:-medium}
+      AI_EVALUATION_MAX_TOKENS: ${AI_EVALUATION_MAX_TOKENS:-2048}
+      AI_FALLBACK_ENABLED: ${AI_FALLBACK_ENABLED:-false}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-claude-sonnet-5-5}
+      AI_FALLBACK_EFFORT: ${AI_FALLBACK_EFFORT:-medium}
+      AI_PROMPT_CACHING_ENABLED: ${AI_PROMPT_CACHING_ENABLED:-true}
+      AI_GENERATION_TIMEOUT_SECONDS: ${AI_GENERATION_TIMEOUT_SECONDS:-300}
+      AI_EVALUATION_TIMEOUT_SECONDS: ${AI_EVALUATION_TIMEOUT_SECONDS:-30}
+      AI_MAX_CONCURRENT_REQUESTS: ${AI_MAX_CONCURRENT_REQUESTS:-10}
+      AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-2}
+
+      MYSTERY_BUFFER_DAYS: ${MYSTERY_BUFFER_DAYS:-5}
+      MYSTERY_GENERATION_ENABLED: ${MYSTERY_GENERATION_ENABLED:-true}
+      MYSTERY_AUTO_APPROVE: ${MYSTERY_AUTO_APPROVE:-true}
+      # The seed mysteries from the repository give staging something to play
+      # immediately, including a few days of archive.
+      SEED_MYSTERIES: ${SEED_MYSTERIES:-true}
+      SEED_BACKFILL_DAYS: ${SEED_BACKFILL_DAYS:-3}
+
+      SESSION_SECRET_FILE: /run/secrets/session_secret
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-wtc_staging_session}
+      SESSION_DURATION: ${SESSION_DURATION:-400d}
+      SESSION_COOKIE_SECURE: "true"
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      GUEST_LEADERBOARD_ENABLED: ${GUEST_LEADERBOARD_ENABLED:-true}
+      EMAIL_VERIFICATION_REQUIRED: ${EMAIL_VERIFICATION_REQUIRED:-false}
+
+      # Leave SMTP_HOST empty to switch email features off.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TLS: ${SMTP_TLS:-starttls}
+
+      # Only requests arriving from these addresses may set X-Forwarded-*.
+      # Use the subnet of the proxy overlay network (see deploy/README.md).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?TRUSTED_PROXIES is required}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      SHUTDOWN_GRACE_PERIOD: 25s
+    secrets:
+      - source: postgres_password
+        target: postgres_password
+      - source: session_secret
+        target: session_secret
+      - source: anthropic_api_key
+        target: anthropic_api_key
+      - source: smtp_password
+        target: smtp_password
+    networks:
+      internal: {}
+      proxy:
+        aliases:
+          - ${APP_NETWORK_ALIAS:-whattheclue-staging-app}
+    healthcheck:
+      test: ["CMD", "/whattheclue", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    # Longer than SHUTDOWN_GRACE_PERIOD so in-flight guesses can finish.
+    stop_grace_period: 40s
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: start-first        # the new task must be healthy before the old one stops
+        failure_action: rollback
+        monitor: 60s
+        delay: 5s
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 120s
+      resources:
+        limits:
+          cpus: "${APP_CPU_LIMIT:-1.0}"
+          memory: ${APP_MEMORY_LIMIT:-384M}
+        reservations:
+          memory: 128M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whattheclue_staging}
+      POSTGRES_USER: ${POSTGRES_USER:-whattheclue_staging}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - source: postgres_password
+        target: postgres_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - internal          # never attached to the proxy network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      mode: replicated
+      replicas: 1
+      # One replica needs no virtual IP. Plain DNS also keeps Swarm's load
+      # balancer from dropping the app's idle pooled connections.
+      endpoint_mode: dnsrr
+      placement:
+        # The data volume is local to one node: pin the database there.
+        constraints:
+          - ${DB_PLACEMENT_CONSTRAINT:-node.labels.whattheclue.db == true}
+      update_config:
+        parallelism: 1
+        order: stop-first         # two PostgreSQL instances must never share a data directory
+        failure_action: rollback
+        monitor: 30s
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 120s
+      resources:
+        limits:
+          memory: ${DB_MEMORY_LIMIT:-512M}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+networks:
+  # Private to this stack; "internal" also blocks outbound traffic from
+  # containers that are attached to nothing else (the database).
+  internal:
+    driver: overlay
+    internal: true
+  # The existing overlay network Nginx Proxy Manager is attached to.
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK is required}
+
+volumes:
+  db-data:
+    name: ${DB_VOLUME_NAME:-whattheclue_staging_db}
+
+secrets:
+  postgres_password:
+    external: true
+    name: ${SECRET_POSTGRES_PASSWORD:-whattheclue_staging_postgres_password}
+  session_secret:
+    external: true
+    name: ${SECRET_SESSION_SECRET:-whattheclue_staging_session_secret}
+  anthropic_api_key:
+    external: true
+    name: ${SECRET_ANTHROPIC_API_KEY:-whattheclue_staging_anthropic_api_key}
+  smtp_password:
+    external: true
+    name: ${SECRET_SMTP_PASSWORD:-whattheclue_staging_smtp_password}

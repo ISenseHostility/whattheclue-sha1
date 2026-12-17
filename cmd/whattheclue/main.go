@@ -16,6 +16,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	// Embed the time zone database so the game calendar works in minimal images.
+	_ "time/tzdata"
 
 	"github.com/isensehostility/whattheclue/internal/app"
 	"github.com/isensehostility/whattheclue/internal/bench"
