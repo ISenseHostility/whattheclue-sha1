@@ -41,6 +41,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v5
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -71,6 +73,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v5
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -109,6 +113,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v5
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -146,6 +152,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
       - uses: docker/setup-buildx-action@v3
       - name: Build
         uses: docker/build-push-action@v6
@@ -166,14 +174,14 @@ jobs:
             echo "the mock provider must be refused in production"; exit 1
           fi
       - name: Vulnerability scan
-        uses: aquasecurity/trivy-action@0.33.1
-        with:
-          image-ref: whattheclue:ci
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          vuln-type: os,library
-          severity: CRITICAL,HIGH
+        # Trivy's own container image; fails on fixable HIGH or CRITICAL findings.
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${RUNNER_TEMP}/trivy-cache:/root/.cache" \
+            ghcr.io/aquasecurity/trivy:latest image \
+            --exit-code 1 --ignore-unfixed --pkg-types os,library \
+            --severity CRITICAL,HIGH --no-progress whattheclue:ci
       - name: Swarm stacks and Compose file render
         run: |
           docker swarm init >/dev/null
@@ -192,6 +200,8 @@ jobs:
       tag: ${{ steps.tags.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
