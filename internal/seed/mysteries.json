@@ -248,7 +248,7 @@
     "fragments": [
       {
         "body": "He was not watering his plants. He was aiming the hose at his neighbour's garage door, trying to keep it cool.",
-        "required_facts": ["He was spraying the neighbour's garage door to cool it, not watering his garden"],
+        "required_facts": ["He was hosing down the neighbour's hot garage door to keep it cool, not watering his plants"],
         "optional_facts": [],
         "criteria": "Identified when the guess says he was hosing down or cooling the garage, or fighting a fire there."
       },
@@ -316,7 +316,7 @@
     "fragments": [
       {
         "body": "The house in the photo was his own. He recognised his front door, his apple tree, even his bicycle against the wall.",
-        "required_facts": ["The house in the photo was the man's own house"],
+        "required_facts": ["The house in the photo belonged to the man himself: it was his own home"],
         "optional_facts": [],
         "criteria": "Identified when the guess says it is his house: he owns it or lives there."
       },

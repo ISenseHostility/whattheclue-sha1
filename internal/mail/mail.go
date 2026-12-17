@@ -73,6 +73,13 @@ func (m *Memory) Last() (Message, bool) {
 	return m.Sent[len(m.Sent)-1], true
 }
 
+// All returns a copy of every message sent so far.
+func (m *Memory) All() []Message {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]Message(nil), m.Sent...)
+}
+
 // SMTP sends mail through an SMTP relay.
 type SMTP struct {
 	host, username, password, from, mode string

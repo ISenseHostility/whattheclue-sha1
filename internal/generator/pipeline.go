@@ -3,6 +3,7 @@ package generator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -262,6 +263,9 @@ func (p *Pipeline) blindSolve(ctx context.Context, in Input, c *Candidate) (*Bli
 	if err := p.call(ctx, ai.PurposeBlindSolve, p.cfg.Validation, blindSolveSystem, wrapInput("Solve this mystery.", payload), blindSolveSchema, in.JobID, &out); err != nil {
 		return nil, err
 	}
+	if len(out.Explanations) == 0 {
+		return nil, errors.New("blind_solve returned no explanations")
+	}
 	return &out, nil
 }
 
@@ -276,7 +280,41 @@ func (p *Pipeline) critique(ctx context.Context, in Input, c *Candidate, blind *
 	if err := p.call(ctx, ai.PurposeCritique, p.cfg.Validation, critiqueSystem, wrapInput("Review this candidate mystery.", payload), critiqueSchema, in.JobID, &out); err != nil {
 		return nil, err
 	}
+	if err := out.validate(); err != nil {
+		return nil, fmt.Errorf("critique returned an incomplete assessment: %w", err)
+	}
 	return &out, nil
+}
+
+// validate checks that a decoded critique is complete. Structured outputs
+// already enforce the schema; this is the server-side check that does not
+// depend on it, so a truncated or partial assessment is a retryable technical
+// failure and never an editorial decision.
+func (c *Critique) validate() error {
+	s := c.Scores
+	for name, v := range map[string]int{"logic": s.Logic, "fairness": s.Fairness, "originality": s.Originality, "surprise": s.Surprise, "clarity": s.Clarity, "discoverability": s.Discoverability} {
+		if v < 1 || v > 5 {
+			return fmt.Errorf("score %s is %d, outside 1–5", name, v)
+		}
+	}
+	switch c.Verdict {
+	case DecisionApprove, DecisionRevise, DecisionReject:
+	default:
+		return fmt.Errorf("unknown verdict %q", c.Verdict)
+	}
+	switch c.SolutionUniqueness {
+	case "unique", "dominant", "contested":
+	default:
+		return fmt.Errorf("unknown solution_uniqueness %q", c.SolutionUniqueness)
+	}
+	for _, fa := range c.FragmentAssessments {
+		switch fa.Discoverable {
+		case "yes", "with_effort", "unlikely":
+		default:
+			return fmt.Errorf("unknown discoverable value %q", fa.Discoverable)
+		}
+	}
+	return nil
 }
 
 func rawJSON(v any) json.RawMessage {

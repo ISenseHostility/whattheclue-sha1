@@ -48,6 +48,9 @@ func (s *Service) Archive(ctx context.Context, actor Actor, f store.ArchiveFilte
 		page = 1
 	}
 	f.Limit, f.Offset = pageSize, (page-1)*pageSize
+	if f.Status == "not_started" {
+		f.Status = "unplayed"
+	}
 	today := s.cal.Today()
 	rows, total, err := s.st.ListArchive(ctx, actor.PlayerID, today, f)
 	if err != nil {
@@ -55,8 +58,12 @@ func (s *Service) Archive(ctx context.Context, actor Actor, f store.ArchiveFilte
 	}
 	out := &ArchivePage{Items: make([]ArchiveEntry, 0, len(rows)), Total: total, Page: page, PageSize: pageSize, Pages: (total + pageSize - 1) / pageSize}
 	for _, r := range rows {
+		status := r.Status
+		if status == "unplayed" {
+			status = "not_started" // the same vocabulary as State.Status
+		}
 		out.Items = append(out.Items, ArchiveEntry{Number: r.Number, Date: r.GameDate.String(), Title: r.Title, Difficulty: r.Difficulty,
-			Status: r.Status, Score: r.Score, Official: r.Official, IsToday: r.GameDate == today})
+			Status: status, Score: r.Score, Official: r.Official, IsToday: r.GameDate == today})
 	}
 	return out, nil
 }

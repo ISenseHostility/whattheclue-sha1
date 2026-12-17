@@ -23,6 +23,7 @@ import (
 	"github.com/isensehostility/whattheclue/internal/db"
 	"github.com/isensehostility/whattheclue/internal/gametime"
 	"github.com/isensehostility/whattheclue/internal/httpapi"
+	"github.com/isensehostility/whattheclue/internal/mail/smtpsink"
 	"github.com/isensehostility/whattheclue/internal/store"
 	"github.com/isensehostility/whattheclue/internal/webui"
 )
@@ -47,6 +48,7 @@ Commands:
   admin demote --username U             remove the administrator role
   bench [options]           measure guess-evaluation accuracy on the labelled dataset
   healthcheck               probe the local server (used by the container health check)
+  smtp-sink [--smtp addr] [--http addr]   development mail catcher: accepts mail, delivers nothing
   version                   print build information
 
 Configuration comes from environment variables; see .env.example.
@@ -72,6 +74,8 @@ func main() {
 		err = benchCmd(args)
 	case "healthcheck":
 		err = healthcheck()
+	case "smtp-sink":
+		err = smtpSink(args)
 	case "version", "--version", "-v":
 		fmt.Printf("whattheclue %s (commit %s, built %s)\n", version, commit, built)
 	case "help", "--help", "-h":
@@ -366,4 +370,38 @@ func healthcheck() error {
 
 func benchCmd(args []string) error {
 	return bench.Main(args, os.Stdout)
+}
+
+// smtpSink runs the development mail catcher. It refuses to start in
+// production so it can never stand in for a real relay there.
+func smtpSink(args []string) error {
+	fs := flag.NewFlagSet("smtp-sink", flag.ContinueOnError)
+	smtpAddr := fs.String("smtp", "127.0.0.1:1025", "address to accept SMTP on")
+	httpAddr := fs.String("http", "127.0.0.1:8025", "address of the HTTP API that lists received mail")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if strings.EqualFold(os.Getenv("APP_ENV"), config.EnvProduction) {
+		return errors.New("smtp-sink is a development tool and does not run with APP_ENV=production")
+	}
+	sink := smtpsink.New()
+	addr, err := sink.Listen(*smtpAddr)
+	if err != nil {
+		return err
+	}
+	defer sink.Close()
+	srv := &http.Server{Addr: *httpAddr, Handler: sink.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shut, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shut)
+	}()
+	fmt.Printf("smtp-sink: SMTP on %s, messages at http://%s/messages (nothing is delivered)\n", addr, *httpAddr)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
 }
