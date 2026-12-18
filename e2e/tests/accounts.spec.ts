@@ -165,6 +165,36 @@ test.describe('accounts', () => {
 		await again.close();
 	});
 
+	test('verifying the email address with the link from the mail', async ({ page, request }) => {
+		const { email } = await register(page);
+		await page.goto('/account');
+		await expect(page.getByText('Not verified')).toBeVisible();
+		await page.getByRole('button', { name: 'Send verification email' }).click();
+		await expect(page.getByText('Verification email sent.')).toBeVisible();
+
+		const mail = await waitForMail(request, email, /confirm your email/i);
+		const link = mail.body.match(/https?:\/\/\S+\/verify-email#token=[\w-]+/)?.[0];
+		expect(link, 'verification link in the email').toBeTruthy();
+		expect(new URL(link!).search).toBe('');
+
+		await page.goto(new URL(link!).pathname + new URL(link!).hash);
+		await expect(page.getByText('Your email address is verified.')).toBeVisible();
+		// The token is removed from the address bar as soon as it has been read.
+		expect(new URL(page.url()).hash).toBe('');
+		await page.goto('/account');
+		await expect(page.getByText('Verified', { exact: true })).toBeVisible();
+		await expect(page.getByText('Not verified')).toHaveCount(0);
+
+		// A used link does not work a second time.
+		await page.goto(new URL(link!).pathname + new URL(link!).hash);
+		await expect(page.getByRole('link', { name: 'Open your account' })).toBeVisible();
+
+		// Once verified, the account page no longer offers to send another link.
+		await page.goto('/account');
+		await expect(page.getByTestId('account-username')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Send verification email' })).toHaveCount(0);
+	});
+
 	test('asking for a reset never reveals whether an address is registered', async ({ page }) => {
 		await page.goto('/forgot-password');
 		await page.getByTestId('forgot-form').getByLabel('Email').fill(`${uniqueName('nobody')}@e2e.test`);
