@@ -130,7 +130,10 @@ abandoned attempts are not ranked.
   (`guesses.answer`, NULL for statements) and shown before the outcome
   ("No. No new discoveries."). A question is judged for fragments like any
   other guess, so it costs one point and can be warm or uncover a part. A
-  manipulation attempt or a one-word question never gets an answer. Like the
+  manipulation attempt or a one-word question never gets an answer. A question
+  the referee finds on the right track (warm or uncovering a part) matters to
+  the story, so the server drops an `irrelevant` answer that comes with such a
+  verdict rather than show "doesn't matter" next to it. Like the
   verdicts, the answer depends only on the mystery and the text, so it is
   cached with them.
 

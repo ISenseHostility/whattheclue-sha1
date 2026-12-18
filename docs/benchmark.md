@@ -44,6 +44,13 @@ Referee prompt `eval-v5` added the answer to yes/no questions
 the mock numbers below are the same as under `eval-v4`. The benchmark does
 not score the answers yet: the dataset has no answer labels.
 
+Referee prompt `eval-v6` narrows `irrelevant` to side details the full story
+does not settle, has the answer follow the people's feelings and motives as
+the story shows them, and asks for the same answer to the same question in
+other words. A question that is warm or uncovers a part is no longer answered
+`irrelevant` (the server also drops that combination). Fragment verdicts are
+unchanged.
+
 ## Metrics
 
 - **Exact match:** the set of uncovered fragments equals the label.
