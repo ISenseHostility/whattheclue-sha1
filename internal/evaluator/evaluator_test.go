@@ -357,6 +357,32 @@ func TestShortGuessesCannotUncoverManyFragments(t *testing.T) {
 	}
 }
 
+func TestOneWordGuessesAreNeverPartial(t *testing.T) {
+	e, fake, cache, _ := setup(t, "AI_EVALUATION_MODEL=claude-haiku-5-5")
+	m := fixture(t, "The Quiet Applause")
+	fake.SetOverride("evaluate-guess", reply(verdicts("specific", "f1", "partially_identified", "f2", "partially_identified")))
+	ctx := context.Background()
+	for guess, want := range map[string]int{"deaf": 0, "deaf conductor": 2} {
+		res, err := e.Evaluate(ctx, m, guess)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Partial) != want {
+			t.Errorf("%q: partial %v, want %d positions", guess, res.Partial, want)
+		}
+	}
+	// A verdict cached before the rule existed is brought in line on read.
+	guess := "conductor"
+	_ = cache.PutCachedEvaluation(ctx, m.ID, evaluator.CacheKeyHash(guess), evaluator.PromptVersion+":claude-haiku-5-5", "x", []byte(`{"identified":[],"partial":[1],"assessment":"specific"}`))
+	res, err := e.Evaluate(ctx, m, guess)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Cached || len(res.Partial) != 0 {
+		t.Errorf("cached one-word verdict = %+v", res)
+	}
+}
+
 func TestFallbackIsExplicitAndNeverCached(t *testing.T) {
 	m := fixture(t, "The Quiet Applause")
 	primaryDown := func(r *fakeanthropic.Request) *fakeanthropic.Override {

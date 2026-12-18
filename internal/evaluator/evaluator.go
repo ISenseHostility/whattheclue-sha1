@@ -57,7 +57,8 @@ type Mystery struct {
 type Result struct {
 	// Identified holds the positions (1-based) of fragments the guess identifies.
 	Identified []int `json:"identified"`
-	// Partial holds positions that were only partially identified (internal metrics only).
+	// Partial holds positions the guess is on the right track for but has not
+	// identified. Players see this only as a "warm" marker on the guess.
 	Partial    []int  `json:"partial,omitempty"`
 	Assessment string `json:"assessment"`
 	Cached     bool   `json:"-"`
@@ -236,6 +237,8 @@ func (e *Evaluator) Evaluate(ctx context.Context, m *Mystery, guess string) (*Re
 		if raw, err := e.cache.GetCachedEvaluation(ctx, m.ID, hash[:], version); err == nil {
 			var r Result
 			if json.Unmarshal(raw, &r) == nil && e.validResult(m, &r) {
+				// Verdicts cached before a length rule changed are brought in line.
+				limitByLength(&r, guess)
 				r.Cached = true
 				r.Model = e.cfg.Evaluation.Model
 				return &r, nil
@@ -357,12 +360,15 @@ func Parse(m *Mystery, text string) (*Result, error) {
 // limitByLength is an output restriction that holds regardless of what the
 // model says: a one-word guess cannot describe a story fragment, and a short
 // guess cannot plausibly describe many of them (at most one fragment per two
-// words, rounded up).
+// words, rounded up). A one-word guess is never "partial" either: players see
+// partial verdicts as a warm marker, and single keywords must not be a way to
+// probe the hidden story.
 func limitByLength(res *Result, guess string) {
 	words := len(strings.Fields(guess))
 	limit := (words + 1) / 2
 	if words < 2 {
 		limit = 0
+		res.Partial = nil
 	}
 	if len(res.Identified) > limit {
 		res.Identified = res.Identified[:limit]

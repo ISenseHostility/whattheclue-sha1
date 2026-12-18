@@ -19,7 +19,7 @@
 	}
 	let { target, suggestions = [] }: Props = $props();
 
-	type Tone = 'good' | 'neutral' | 'warn' | 'bad';
+	type Tone = 'good' | 'warm' | 'neutral' | 'warn' | 'bad';
 
 	let game = $state<GameState | null>(null);
 	let loading = $state(true);
@@ -123,7 +123,7 @@
 			fresh = res.state.fragments.filter((f) => f.discovered && !before.has(f.position)).map((f) => f.position);
 			game = res.state;
 			feedback = {
-				tone: res.guess.outcome === 'discovered' ? 'good' : 'neutral',
+				tone: res.guess.outcome === 'discovered' ? 'good' : res.guess.outcome === 'warm' ? 'warm' : 'neutral',
 				text: res.guess.message
 			};
 			text = '';
@@ -451,13 +451,13 @@
 									? 'border-green/60 bg-green-soft'
 									: feedback.tone === 'bad'
 										? 'border-red/60 bg-red-soft'
-										: feedback.tone === 'warn'
+										: feedback.tone === 'warn' || feedback.tone === 'warm'
 											? 'border-amber/60 bg-amber-soft'
 											: 'border-line-strong bg-surface'}"
 								data-tone={feedback.tone}
 							>
-								<span class="mt-0.5 shrink-0 {feedback.tone === 'good' ? 'text-green' : feedback.tone === 'bad' ? 'text-red' : feedback.tone === 'warn' ? 'text-amber' : 'text-mute'}">
-									<Icon name={feedback.tone === 'good' ? 'check' : feedback.tone === 'neutral' ? 'info' : 'alert'} size={18} />
+								<span class="mt-0.5 shrink-0 {feedback.tone === 'good' ? 'text-green' : feedback.tone === 'bad' ? 'text-red' : feedback.tone === 'warn' || feedback.tone === 'warm' ? 'text-amber' : 'text-mute'}">
+									<Icon name={feedback.tone === 'good' ? 'check' : feedback.tone === 'warm' ? 'flame' : feedback.tone === 'neutral' ? 'info' : 'alert'} size={18} />
 								</span>
 								<div class="min-w-0 flex-1">
 									<p class="font-medium text-ink">{feedback.text}</p>
@@ -584,8 +584,11 @@
 								{#if g.outcome === 'discovered'}
 									<span class="font-mono text-sm tracking-[0.15em] text-green" aria-hidden="true">{squares(g.revealed)}</span>
 									<span class="sr-only">{g.message}</span>
+								{:else if g.outcome === 'warm'}
+									<span class="tag tag-amber" aria-hidden="true"><Icon name="flame" size={12} />Warm</span>
+									<span class="sr-only">{g.message}</span>
 								{:else if g.outcome === 'already'}
-									<span class="font-mono text-xs tracking-wider text-amber uppercase">Known</span>
+									<span class="font-mono text-xs tracking-wider text-mute uppercase">Known</span>
 									<span class="sr-only">{g.message}</span>
 								{:else}
 									<span class="font-mono text-sm text-mute" aria-hidden="true">—</span>
