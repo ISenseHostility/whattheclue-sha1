@@ -52,17 +52,17 @@ func (q *Queries) LockAttempt(ctx context.Context, playerID, mysteryID string, f
 // GetGuessByKey finds a previously accepted guess by its idempotency key.
 func (q *Queries) GetGuessByKey(ctx context.Context, attemptID, key string) (*Guess, error) {
 	g := &Guess{}
-	err := q.db.QueryRow(ctx, `SELECT id, seq, body, outcome, revealed, created_at FROM guesses WHERE attempt_id = $1 AND idempotency_key = $2`,
-		attemptID, key).Scan(&g.ID, &g.Seq, &g.Body, &g.Outcome, &g.Revealed, &g.CreatedAt)
+	err := q.db.QueryRow(ctx, `SELECT id, seq, body, outcome, revealed, coalesce(answer, ''), created_at FROM guesses WHERE attempt_id = $1 AND idempotency_key = $2`,
+		attemptID, key).Scan(&g.ID, &g.Seq, &g.Body, &g.Outcome, &g.Revealed, &g.Answer, &g.CreatedAt)
 	return g, notFound(err)
 }
 
-// InsertGuess records an accepted guess.
-func (q *Queries) InsertGuess(ctx context.Context, attemptID string, seq int, body, key, outcome string, revealed int, now time.Time) (string, error) {
+// InsertGuess records an accepted guess. An empty answer is stored as NULL.
+func (q *Queries) InsertGuess(ctx context.Context, attemptID string, seq int, body, key, outcome string, revealed int, answer string, now time.Time) (string, error) {
 	var id string
 	err := q.db.QueryRow(ctx, `
-		INSERT INTO guesses (attempt_id, seq, body, idempotency_key, outcome, revealed, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, attemptID, seq, body, key, outcome, revealed, now).Scan(&id)
+		INSERT INTO guesses (attempt_id, seq, body, idempotency_key, outcome, revealed, answer, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), $8) RETURNING id`, attemptID, seq, body, key, outcome, revealed, answer, now).Scan(&id)
 	return id, err
 }
 
@@ -101,7 +101,7 @@ func (q *Queries) DeleteAttempt(ctx context.Context, playerID, mysteryID string)
 
 // ListGuesses returns the guesses of an attempt in order.
 func (q *Queries) ListGuesses(ctx context.Context, attemptID string) ([]Guess, error) {
-	rows, err := q.db.Query(ctx, `SELECT id, seq, body, outcome, revealed, created_at FROM guesses WHERE attempt_id = $1 ORDER BY seq`, attemptID)
+	rows, err := q.db.Query(ctx, `SELECT id, seq, body, outcome, revealed, coalesce(answer, ''), created_at FROM guesses WHERE attempt_id = $1 ORDER BY seq`, attemptID)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (q *Queries) ListGuesses(ctx context.Context, attemptID string) ([]Guess, e
 	out := []Guess{}
 	for rows.Next() {
 		var g Guess
-		if err := rows.Scan(&g.ID, &g.Seq, &g.Body, &g.Outcome, &g.Revealed, &g.CreatedAt); err != nil {
+		if err := rows.Scan(&g.ID, &g.Seq, &g.Body, &g.Outcome, &g.Revealed, &g.Answer, &g.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, g)

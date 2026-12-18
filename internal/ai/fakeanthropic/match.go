@@ -310,3 +310,51 @@ func judge(m *mockMystery, guess string) (verdicts []string, assessment string) 
 	}
 	return verdicts, "specific"
 }
+
+// questionStarts are the words a yes/no question opens with, in English and
+// Dutch. The mock also treats any guess ending in a question mark as a question.
+var questionStarts = wordSet(`
+is are was were am do does did has have had can could will would should shall may might must
+isn't aren't wasn't weren't doesn't don't didn't hasn't haven't hadn't can't couldn't won't wouldn't
+is ben bent zijn was waren heeft hebben had hadden doet doen deed deden kan kunnen kon konden
+zal zullen zou zouden moet moeten moest mag mogen wil willen wilde gaat gaan ging speelt speelde
+`)
+
+var whWords = wordSet(`what why how who whom whose which where when wat waarom hoe wie welke welk waar wanneer`)
+
+// answerQuestion is the mock's yes/no host. It does not understand language
+// either: a question about nothing in the story is irrelevant, a question that
+// brings in anything the full story does not contain is answered no, and a
+// question that stays within the story is answered yes.
+func answerQuestion(m *mockMystery, guess string) string {
+	words := tokens(guess)
+	if len(words) == 0 {
+		return "not_a_question"
+	}
+	question := questionStarts[words[0]] || strings.HasSuffix(strings.TrimSpace(guess), "?")
+	if !question || whWords[words[0]] {
+		return "not_a_question"
+	}
+	known := concepts(m.VisibleStory + " " + m.Question)
+	for _, f := range m.Fragments {
+		for c := range concepts(f.Text + " " + strings.Join(f.RequiredFacts, " ")) {
+			known[c] = true
+		}
+	}
+	q := concepts(guess)
+	overlap, unknown := 0, 0
+	for c := range q {
+		if known[c] {
+			overlap++
+		} else {
+			unknown++
+		}
+	}
+	switch {
+	case overlap == 0:
+		return "irrelevant"
+	case unknown > 0:
+		return "no"
+	}
+	return "yes"
+}

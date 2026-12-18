@@ -149,3 +149,30 @@ func TestJudgeIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+func TestMockAnswersYesNoQuestions(t *testing.T) {
+	var box *mockMystery
+	for _, m := range loadSeeds(t) {
+		if m.Title == "The 3:07" {
+			box = m
+		}
+	}
+	if box == nil {
+		t.Fatal("seed mystery The 3:07 not found")
+	}
+	cases := map[string]string{
+		"Is there a train?":                   "yes",
+		"is there a train":                    "yes",
+		"Is the old owner involved?":          "no",
+		"Did a cat knock over the music box?": "no",
+		"Is er een trein onder de winkel?":    "yes",
+		"Is it raining?":                      "irrelevant",
+		"There is a train under the shop":     "not_a_question",
+		"Why does the music box play?":        "not_a_question",
+	}
+	for q, want := range cases {
+		if got := answerQuestion(box, q); got != want {
+			t.Errorf("%q: answer %q, want %q", q, got, want)
+		}
+	}
+}

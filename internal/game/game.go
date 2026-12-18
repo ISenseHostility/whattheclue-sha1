@@ -107,7 +107,10 @@ type GuessView struct {
 	Text     string `json:"text"`
 	Outcome  string `json:"outcome"`
 	Revealed int    `json:"revealed"`
-	Message  string `json:"message"`
+	// Answer is set when the guess was a yes/no question: "yes", "no" or
+	// "irrelevant" (it does not matter to the story).
+	Answer  string `json:"answer,omitempty"`
+	Message string `json:"message"`
 }
 
 // ShareView is the spoiler-free result summary.
@@ -156,8 +159,21 @@ type RankView struct {
 	Total int `json:"total"`
 }
 
-// Message returns the feedback line for a guess outcome.
-func Message(outcome string, revealed int) string {
+// Message returns the feedback line for a guess: the answer, when the guess
+// was a yes/no question, followed by what the guess uncovered.
+func Message(outcome string, revealed int, answer string) string {
+	switch answer {
+	case evaluator.AnswerYes:
+		return "Yes. " + outcomeMessage(outcome, revealed)
+	case evaluator.AnswerNo:
+		return "No. " + outcomeMessage(outcome, revealed)
+	case evaluator.AnswerIrrelevant:
+		return "That doesn't matter to the story. " + outcomeMessage(outcome, revealed)
+	}
+	return outcomeMessage(outcome, revealed)
+}
+
+func outcomeMessage(outcome string, revealed int) string {
 	switch {
 	case outcome == store.OutcomeDiscovered && revealed == 1:
 		return "You uncovered part of the story."
@@ -312,7 +328,7 @@ func (s *Service) buildState(ctx context.Context, q *store.Queries, actor Actor,
 		return nil, err
 	}
 	for _, g := range guesses {
-		st.Guesses = append(st.Guesses, GuessView{Seq: g.Seq, Text: g.Body, Outcome: g.Outcome, Revealed: g.Revealed, Message: Message(g.Outcome, g.Revealed)})
+		st.Guesses = append(st.Guesses, GuessView{Seq: g.Seq, Text: g.Body, Outcome: g.Outcome, Revealed: g.Revealed, Answer: g.Answer, Message: Message(g.Outcome, g.Revealed, g.Answer)})
 	}
 	found, err := q.ListDiscovered(ctx, att.ID)
 	if err != nil {
@@ -549,7 +565,7 @@ func (s *Service) SubmitGuess(ctx context.Context, actor Actor, t Target, raw, k
 			outcome = store.OutcomeAlready
 		}
 		seq := att.GuessCount + 1
-		guessID, err := q.InsertGuess(ctx, att.ID, seq, text, key, outcome, len(fresh), now)
+		guessID, err := q.InsertGuess(ctx, att.ID, seq, text, key, outcome, len(fresh), verdict.Answer, now)
 		if err != nil {
 			return err
 		}
@@ -576,7 +592,7 @@ func (s *Service) SubmitGuess(ctx context.Context, actor Actor, t Target, raw, k
 			return err
 		}
 		result = &GuessResult{
-			Guess: GuessView{Seq: seq, Text: text, Outcome: outcome, Revealed: len(fresh), Message: Message(outcome, len(fresh))},
+			Guess: GuessView{Seq: seq, Text: text, Outcome: outcome, Revealed: len(fresh), Answer: verdict.Answer, Message: Message(outcome, len(fresh), verdict.Answer)},
 			State: st,
 		}
 		return nil
@@ -599,7 +615,7 @@ func warm(partial []int, fragIDs map[int]string, have map[int]bool) bool {
 }
 
 func guessView(g *store.Guess) GuessView {
-	return GuessView{Seq: g.Seq, Text: g.Body, Outcome: g.Outcome, Revealed: g.Revealed, Message: Message(g.Outcome, g.Revealed)}
+	return GuessView{Seq: g.Seq, Text: g.Body, Outcome: g.Outcome, Revealed: g.Revealed, Answer: g.Answer, Message: Message(g.Outcome, g.Revealed, g.Answer)}
 }
 
 func (s *Service) replay(ctx context.Context, actor Actor, pm *store.PublicMystery, g *store.Guess) (*GuessResult, error) {
