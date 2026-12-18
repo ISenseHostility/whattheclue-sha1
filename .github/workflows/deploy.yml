@@ -1,8 +1,9 @@
 name: Deploy
 
-# Deployments are always started by a person: choose the environment and an
-# image tag that CI already published. Production additionally waits for the
-# approval rules of the "production" GitHub environment, when configured.
+# Redeploys an image that is already in registry.jarno.cc, for example to roll
+# back: choose the environment and a tag that the Release main workflow (or
+# `make docker-push`) published. Production additionally waits for the approval
+# rules of the "production" GitHub environment, when configured.
 
 on:
   workflow_dispatch:
@@ -20,15 +21,13 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
 env:
-  REGISTRY: ${{ vars.REGISTRY || 'ghcr.io' }}
-  IMAGE_NAME: ${{ vars.IMAGE_NAME || github.repository }}
+  IMAGE: registry.jarno.cc/whattheclue
 
 jobs:
   deploy:
@@ -45,15 +44,14 @@ jobs:
           fi
       - uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
-          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+          registry: registry.jarno.cc
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
       - name: The image must exist
         env:
           TAG: ${{ inputs.image_tag }}
         run: |
-          image="$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
-          docker manifest inspect "${image}:${TAG}" >/dev/null
+          docker manifest inspect "${IMAGE}:${TAG}" >/dev/null
       - name: Trigger the Portainer stack webhook
         env:
           TAG: ${{ inputs.image_tag }}

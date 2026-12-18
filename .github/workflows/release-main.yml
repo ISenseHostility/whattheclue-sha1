@@ -8,10 +8,11 @@ name: Release main
 # copy of this file runs, never which code is built.
 #
 # Secrets (repository level, or on the chosen GitHub environment):
-#   RELEASE_REGISTRY_USERNAME, RELEASE_REGISTRY_PASSWORD   login for registry.jarno.cc
+#   REGISTRY_USERNAME, REGISTRY_PASSWORD   login for registry.jarno.cc
 #   PORTAINER_PRODUCTION_WEBHOOK_URL / PORTAINER_STAGING_WEBHOOK_URL
 #
-# This workflow does not run the tests; ci.yml does that on every push to main.
+# This is the only workflow that builds an image. It does not run the tests;
+# run `make check` before merging to main.
 
 on:
   workflow_dispatch:
@@ -43,14 +44,14 @@ jobs:
         # Checked first, so a missing secret does not leave a pushed image
         # that nothing deploys.
         env:
-          REGISTRY_USERNAME: ${{ secrets.RELEASE_REGISTRY_USERNAME }}
-          REGISTRY_PASSWORD: ${{ secrets.RELEASE_REGISTRY_PASSWORD }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
           WEBHOOK_URL: ${{ inputs.environment == 'production' && secrets.PORTAINER_PRODUCTION_WEBHOOK_URL || secrets.PORTAINER_STAGING_WEBHOOK_URL }}
           WEBHOOK_SECRET_NAME: ${{ inputs.environment == 'production' && 'PORTAINER_PRODUCTION_WEBHOOK_URL' || 'PORTAINER_STAGING_WEBHOOK_URL' }}
         run: |
           missing=""
-          [ -n "${REGISTRY_USERNAME}" ] || missing="${missing} RELEASE_REGISTRY_USERNAME"
-          [ -n "${REGISTRY_PASSWORD}" ] || missing="${missing} RELEASE_REGISTRY_PASSWORD"
+          [ -n "${REGISTRY_USERNAME}" ] || missing="${missing} REGISTRY_USERNAME"
+          [ -n "${REGISTRY_PASSWORD}" ] || missing="${missing} REGISTRY_PASSWORD"
           [ -n "${WEBHOOK_URL}" ] || missing="${missing} ${WEBHOOK_SECRET_NAME}"
           if [ -n "${missing}" ]; then
             echo "Missing secrets:${missing}"
@@ -75,8 +76,8 @@ jobs:
       - uses: docker/login-action@v3
         with:
           registry: registry.jarno.cc
-          username: ${{ secrets.RELEASE_REGISTRY_USERNAME }}
-          password: ${{ secrets.RELEASE_REGISTRY_PASSWORD }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -87,6 +88,7 @@ jobs:
             COMMIT=${{ steps.meta.outputs.commit }}
             BUILT=${{ steps.meta.outputs.built }}
           cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Trigger the Portainer stack webhook
         env:
           TAG: ${{ steps.meta.outputs.tag }}

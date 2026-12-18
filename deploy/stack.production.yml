@@ -10,7 +10,7 @@
 
 services:
   app:
-    image: ${APP_IMAGE:-ghcr.io/isensehostility/whattheclue}:${APP_IMAGE_TAG:?APP_IMAGE_TAG is required}
+    image: ${APP_IMAGE:-registry.jarno.cc/whattheclue}:${APP_IMAGE_TAG:?APP_IMAGE_TAG is required}
     environment:
       APP_NAME: ${APP_NAME:-WhatTheClue}
       APP_ENV: production
@@ -19,7 +19,7 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Amsterdam}
       APP_LOCALE: ${APP_LOCALE:-en}
       APP_LOG_LEVEL: ${APP_LOG_LEVEL:-info}
-      APP_IMAGE: ${APP_IMAGE:-ghcr.io/isensehostility/whattheclue}
+      APP_IMAGE: ${APP_IMAGE:-registry.jarno.cc/whattheclue}
       APP_IMAGE_TAG: ${APP_IMAGE_TAG}
 
       # Database: the app builds its connection string from these values and

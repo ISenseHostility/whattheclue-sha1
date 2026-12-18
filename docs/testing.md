@@ -25,7 +25,6 @@ PostgreSQL 16, Chromium (Playwright 1.63), Docker 29. Date of the final runs:
 | Swarm stacks | `docker stack deploy` on a single-node Swarm | both stacks deploy and run side by side; rolling update and automatic rollback observed |
 | Load test (mock provider) | `go run ./tools/loadtest` | 5,500 requests, 0 errors (see `load-test.md`) |
 | Backup and restore drill | `pg_dump` / `pg_restore` | restored database serves the same session and progress |
-| GitHub Actions | workflow `CI` | all four jobs green on the development branch (Go, frontend, browser tests, image build + Trivy scan + stack rendering) |
 
 ## Go tests by package
 
@@ -126,7 +125,7 @@ image tag resolved to part of the error message. The messages were simplified.
 | Portainer UI and stack webhooks; Nginx Proxy Manager, Let's Encrypt, Force SSL | Not available in the build environment | Follow `deploy/README.md` on staging first |
 | Routing through the Swarm service's virtual IP | The test kernel had no IPVS module; the app was reached by task address instead | Covered by the first staging deployment |
 | Multi-node Swarm | Single node available | Check placement after labelling the database node |
-| `govulncheck` locally | The vulnerability database host was not reachable from the build environment | It runs in CI, where it passed |
-| The `publish` and `deploy` workflow jobs | They only run on `main`, on release tags, or by manual trigger | First merge to `main` |
+| `govulncheck` locally | The vulnerability database host was not reachable from the build environment | Run it from a machine that can reach `vuln.go.dev` |
+| The *Release main* and *Deploy* workflows | They are started by hand and need the registry and webhook secrets | First run after merging to `main` |
 | Real SMTP relay | No relay available; delivery was tested against a local SMTP sink | Send a password-reset mail on staging |
 | Browsers other than Chromium | Only Chromium was installed | Add Firefox and WebKit projects to `e2e/playwright.config.ts` |
