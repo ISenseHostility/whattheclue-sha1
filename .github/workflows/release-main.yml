@@ -1,0 +1,109 @@
+name: Release main
+
+# One manual step from "merged" to "running": builds the image from the current
+# tip of main, pushes it to registry.jarno.cc under an immutable tag and asks
+# Portainer to redeploy the stack with that tag.
+#
+# It always builds main. The branch picked in "Run workflow" only chooses which
+# copy of this file runs, never which code is built.
+#
+# Secrets (repository level, or on the chosen GitHub environment):
+#   RELEASE_REGISTRY_USERNAME, RELEASE_REGISTRY_PASSWORD   login for registry.jarno.cc
+#   PORTAINER_PRODUCTION_WEBHOOK_URL / PORTAINER_STAGING_WEBHOOK_URL
+#
+# This workflow does not run the tests; ci.yml does that on every push to main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Stack to redeploy
+        type: choice
+        required: true
+        default: production
+        options: [production, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: registry.jarno.cc/whattheclue
+
+jobs:
+  release:
+    name: Build main, push and deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Required secrets are set
+        # Checked first, so a missing secret does not leave a pushed image
+        # that nothing deploys.
+        env:
+          REGISTRY_USERNAME: ${{ secrets.RELEASE_REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.RELEASE_REGISTRY_PASSWORD }}
+          WEBHOOK_URL: ${{ inputs.environment == 'production' && secrets.PORTAINER_PRODUCTION_WEBHOOK_URL || secrets.PORTAINER_STAGING_WEBHOOK_URL }}
+          WEBHOOK_SECRET_NAME: ${{ inputs.environment == 'production' && 'PORTAINER_PRODUCTION_WEBHOOK_URL' || 'PORTAINER_STAGING_WEBHOOK_URL' }}
+        run: |
+          missing=""
+          [ -n "${REGISTRY_USERNAME}" ] || missing="${missing} RELEASE_REGISTRY_USERNAME"
+          [ -n "${REGISTRY_PASSWORD}" ] || missing="${missing} RELEASE_REGISTRY_PASSWORD"
+          [ -n "${WEBHOOK_URL}" ] || missing="${missing} ${WEBHOOK_SECRET_NAME}"
+          if [ -n "${missing}" ]; then
+            echo "Missing secrets:${missing}"
+            echo "Add them under Settings → Secrets and variables → Actions, then run this again."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+        env:
+          GIT_DEFAULT_HASH: sha256 # this repository uses SHA-256 object names
+      - name: Immutable tag for the tip of main
+        id: meta
+        run: |
+          commit="$(git rev-parse HEAD)"
+          {
+            echo "commit=${commit}"
+            echo "tag=sha-${commit::12}"
+            echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: registry.jarno.cc
+          username: ${{ secrets.RELEASE_REGISTRY_USERNAME }}
+          password: ${{ secrets.RELEASE_REGISTRY_PASSWORD }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.tag }}
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILT=${{ steps.meta.outputs.built }}
+          cache-from: type=gha
+      - name: Trigger the Portainer stack webhook
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          WEBHOOK_URL: ${{ inputs.environment == 'production' && secrets.PORTAINER_PRODUCTION_WEBHOOK_URL || secrets.PORTAINER_STAGING_WEBHOOK_URL }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 -X POST \
+            "${WEBHOOK_URL}?APP_IMAGE=${IMAGE}&APP_IMAGE_TAG=${TAG}" -o /dev/null
+      - name: Summary
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          COMMIT: ${{ steps.meta.outputs.commit }}
+        run: |
+          {
+            echo "### Released main to ${{ inputs.environment }}"
+            echo '```'
+            echo "${IMAGE}:${TAG}"
+            echo "commit ${COMMIT}"
+            echo '```'
+            echo "Portainer was asked to redeploy with **APP_IMAGE_TAG=${TAG}**. \`/version\` shows the commit once the new container is healthy."
+          } >> "$GITHUB_STEP_SUMMARY"

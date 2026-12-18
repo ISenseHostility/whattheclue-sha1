@@ -278,6 +278,20 @@ Then:
 - setting the repository variable `STAGING_AUTO_DEPLOY=true` makes every
   successful build on `main` call the staging webhook.
 
+- the **Release main** workflow (*Actions → Release main → Run workflow*)
+  does the whole thing in one step for a private registry: it builds the
+  current tip of `main` (whichever branch is selected in the dialog), pushes
+  `registry.jarno.cc/whattheclue:sha-<12 hex>` and calls the webhook of the
+  chosen environment with `?APP_IMAGE=registry.jarno.cc/whattheclue&APP_IMAGE_TAG=<tag>`.
+  It needs the secrets `RELEASE_REGISTRY_USERNAME` and
+  `RELEASE_REGISTRY_PASSWORD` (separate from `REGISTRY_USERNAME` /
+  `REGISTRY_PASSWORD`, so CI can keep publishing to its own registry), and
+  it stops before building if a secret is missing. It does not run the
+  tests; check that CI is green on `main` first. Add `registry.jarno.cc`
+  under *Registries* in Portainer so the nodes can pull, and set
+  `APP_IMAGE=registry.jarno.cc/whattheclue` in the stack so a manual stack
+  update uses the same registry.
+
 Whether Portainer applies variables passed in the webhook URL depends on its
 edition and version. Check once on staging that the running tag changed
 (`/version` shows the commit). If your Portainer ignores the parameter, change

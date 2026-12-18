@@ -283,6 +283,9 @@ Publishing and deploying are separate steps.
 - **Deploying** means changing `APP_IMAGE_TAG` and updating the stack, in
   Portainer or with the manual *Deploy* workflow
   (`.github/workflows/deploy.yml`). Production is never deployed automatically.
+- **Release main** (`.github/workflows/release-main.yml`) is a manual shortcut
+  that does both: it builds the tip of `main`, pushes it to
+  `registry.jarno.cc` and calls the Portainer webhook.
 
 Swarm starts the new container first, waits for it to be healthy, then stops
 the old one, which finishes its requests before exiting. If the new container

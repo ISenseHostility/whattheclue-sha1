@@ -146,6 +146,7 @@ the build environment; the reason is given. Test results are in
 - [x] GitHub Actions: Go lint and tests with PostgreSQL, frontend lint, type check and build, Playwright, image build, Trivy scan, stack rendering (all green on the branch)
 - [x] Publishing with immutable tags to a configurable registry (runs on `main` and release tags)
 - [x] Optional Portainer webhook for staging; production only by manual trigger
+- [x] Manual *Release main* workflow: builds the tip of `main`, pushes to `registry.jarno.cc`, calls the Portainer webhook (checked with actionlint; not run)
 - [ ] **Blocked:** the publish and deploy jobs themselves have not run (they need `main`, a tag or a manual trigger)
 
 ## 21. Automated testing
