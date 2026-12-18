@@ -123,19 +123,20 @@ abandoned attempts are not ranked.
   guess uncovers something. The marker does not say which part it is close to,
   and a one-word guess is never warm. Precedence: discovered, warm, already,
   none.
-- **Yes/no questions.** A player can ask a question instead of stating a
-  theory ("Is there a train?"). The referee returns `question_answer` with
-  every verdict: `yes`, `no`, `irrelevant` (the story leaves it open and it
-  does not matter) or `not_a_question`. The answer is stored on the guess
-  (`guesses.answer`, NULL for statements) and shown before the outcome
-  ("No. No new discoveries."). A question is judged for fragments like any
-  other guess, so it costs one point and can be warm or uncover a part. A
-  manipulation attempt or a one-word question never gets an answer. A question
-  the referee finds on the right track (warm or uncovering a part) matters to
-  the story, so the server drops an `irrelevant` answer that comes with such a
-  verdict rather than show "doesn't matter" next to it. Like the
-  verdicts, the answer depends only on the mystery and the text, so it is
-  cached with them.
+- **Yes/no answers.** Every guess gets an answer, whether it is a question
+  ("Is there a train?") or a statement ("a train makes it play"). The referee
+  returns `answer` with every verdict: `yes`, `no`, `irrelevant` (the story
+  leaves it open and it does not matter) or `no_answer` (an open question such
+  as "why did he leave?", or text that says nothing about the story). The
+  answer is stored on the guess (`guesses.answer`, NULL when there is none)
+  and shown before the outcome ("No. No new discoveries."). Answering does not
+  change how a guess is judged for fragments: it costs one point and can be
+  warm or uncover a part. A manipulation attempt or a one-word guess never
+  gets an answer. A guess the referee finds on the right track (warm or
+  uncovering a part) matters to the story, so the server drops an
+  `irrelevant` answer that comes with such a verdict rather than show
+  "doesn't matter" next to it. Like the verdicts, the answer depends only on
+  the mystery and the text, so it is cached with them.
 
 ## Writing mysteries (`internal/generator`, `internal/scheduler`)
 

@@ -89,7 +89,7 @@ func reply(text string) func(*fakeanthropic.Request) *fakeanthropic.Override {
 }
 
 func verdicts(assessment string, pairs ...string) string {
-	return answered("not_a_question", assessment, pairs...)
+	return answered("no_answer", assessment, pairs...)
 }
 
 // answered is verdicts for a guess the referee answers as a yes/no question.
@@ -100,7 +100,7 @@ func answered(answer, assessment string, pairs ...string) string {
 	}
 	out := struct {
 		Evaluations []ev   `json:"evaluations"`
-		Answer      string `json:"question_answer"`
+		Answer      string `json:"answer"`
 		Assessment  string `json:"guess_assessment"`
 	}{Evaluations: []ev{}, Answer: answer, Assessment: assessment}
 	for i := 0; i+1 < len(pairs); i += 2 {
@@ -126,7 +126,7 @@ func TestParseAcceptsOnlyWhatBelongsToTheMystery(t *testing.T) {
 	bad := map[string]string{
 		"malformed JSON":       `{"evaluations": [`,
 		"trailing content":     verdicts("specific", "f1", "identified") + ` {"extra":true}`,
-		"unknown field":        `{"evaluations":[],"question_answer":"yes","guess_assessment":"specific","reveal_all":true}`,
+		"unknown field":        `{"evaluations":[],"answer":"yes","guess_assessment":"specific","reveal_all":true}`,
 		"no answer":            `{"evaluations":[],"guess_assessment":"specific"}`,
 		"unknown answer":       answered("maybe", "specific", "f1", "identified"),
 		"answer with text":     answered("yes, it is a deaf conductor", "specific"),
@@ -137,7 +137,7 @@ func TestParseAcceptsOnlyWhatBelongsToTheMystery(t *testing.T) {
 		"unknown assessment":   verdicts("confident", "f1", "identified"),
 		"too many entries":     verdicts("specific", "f1", "identified", "f2", "identified", "f3", "identified", "f4", "identified", "f5", "identified", "f6", "identified", last, "identified"),
 		"prose instead":        "All fragments are identified.",
-		"wrong type":           `{"evaluations":"all","question_answer":"no","guess_assessment":"specific"}`,
+		"wrong type":           `{"evaluations":"all","answer":"no","guess_assessment":"specific"}`,
 	}
 	for name, text := range bad {
 		if res, err := evaluator.Parse(m, text); err == nil {
@@ -456,7 +456,7 @@ func TestSanitizeAndNormalize(t *testing.T) {
 
 func TestQuestionsGetAOneWordAnswer(t *testing.T) {
 	m := fixture(t, "The Quiet Applause")
-	for answer, want := range map[string]string{"yes": "yes", "no": "no", "irrelevant": "irrelevant", "not_a_question": ""} {
+	for answer, want := range map[string]string{"yes": "yes", "no": "no", "irrelevant": "irrelevant", "no_answer": ""} {
 		res, err := evaluator.Parse(m, answered(answer, "specific"))
 		if err != nil {
 			t.Fatal(err)

@@ -23,10 +23,11 @@ test.describe('how to play', () => {
 		const row = page.getByTestId('guess').first();
 		await expect(row).toHaveAttribute('data-outcome', 'warm');
 		await expect(row).toContainText('Warm');
-		await expect(row.locator('.sr-only')).toHaveText("Warm — you're onto something. Be more specific.");
+		// A statement on the right track is also answered: someone was hiding.
+		await expect(row.locator('.sr-only')).toHaveText("Yes. Warm — you're onto something. Be more specific.");
 	});
 
-	test('a yes/no question gets an answer and costs a point', async ({ page }) => {
+	test('questions and statements get a yes/no answer and cost a point', async ({ page }) => {
 		await page.goto('/how-to-play');
 		const game = new GamePage(page);
 		await expect(game.game).toBeVisible();
@@ -39,12 +40,16 @@ test.describe('how to play', () => {
 		await game.guess('Why did he leave?');
 		await expect(game.feedback).toContainText('No new discoveries.');
 		await expect(game.feedback).not.toContainText('Yes.');
-		await expect(game.count).toHaveText('3');
+		// A statement is answered too.
+		await game.guess('He saw something odd in the photo');
+		await expect(game.feedback).toContainText('No. No new discoveries.');
+		await expect(game.count).toHaveText('4');
 
 		const rows = page.getByTestId('guess');
-		await expect(rows.nth(2).getByTestId('answer')).toHaveText('No');
-		await expect(rows.nth(1).getByTestId('answer')).toHaveText("Doesn't matter");
-		await expect(rows.nth(0).getByTestId('answer')).toHaveCount(0);
+		await expect(rows.nth(3).getByTestId('answer')).toHaveText('No');
+		await expect(rows.nth(2).getByTestId('answer')).toHaveText("Doesn't matter");
+		await expect(rows.nth(1).getByTestId('answer')).toHaveCount(0);
+		await expect(rows.nth(0).getByTestId('answer')).toHaveText('No');
 
 		// A question that describes a hidden part answers yes and uncovers it.
 		await game.guess('Was someone hiding under his bed?');
