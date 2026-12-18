@@ -51,6 +51,14 @@ other words. A question that is warm or uncovers a part is no longer answered
 `irrelevant` (the server also drops that combination). Fragment verdicts are
 unchanged.
 
+Referee prompt `eval-v7` answers a question that takes for granted something
+the story does not contain ("is there a reason it was her last concert?") with
+`no` instead of `irrelevant`, answers any yes/no sentence ending in a question
+mark even when it is worded as a statement ("the crowd doesn't react?"), and
+answers questions about the puzzle itself ("is it relevant why the room is
+silent?"). `not_a_question` is no longer a way to avoid choosing an answer.
+Fragment verdicts are unchanged.
+
 ## Metrics
 
 - **Exact match:** the set of uncovered fragments equals the label.
