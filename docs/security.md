@@ -97,9 +97,12 @@ release, and what remains the operator's responsibility.
 
 ## Secrets
 
-- Every setting can be read from a file (`NAME_FILE`), and the Swarm stacks
-  use Docker secrets for the database password, session secret, API key and
-  SMTP password.
+- The Swarm stacks pass the database password, session secret, API key and
+  SMTP password as stack variables. They are readable by everyone who can open
+  the stack in Portainer or inspect the service on a Swarm manager, so access
+  to both must be restricted.
+- Every setting can also be read from a file (`NAME_FILE`), which allows Docker
+  secrets instead.
 - No secret is sent to the browser. `GET /api/v1/config` returns only public
   values. The built frontend was checked for secret-like strings.
 - Secrets are not logged. Configuration errors name the variable, never its

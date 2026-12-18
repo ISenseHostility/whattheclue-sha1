@@ -17,10 +17,10 @@ In Portainer the same information is under *Services → app → Tasks / Logs*.
 |---|---|
 | `invalid configuration:` followed by a list | Every problem is listed with the variable name. Fix them all and update the stack. |
 | `AI_PROVIDER=mock is not allowed when APP_ENV=production` | Use `AI_PROVIDER=anthropic` and provide the key. |
-| `ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY_FILE) is required` | The secret is missing, empty or not mounted. Check the secret name in the stack. |
+| `ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY_FILE) is required` | `ANTHROPIC_API_KEY` is missing or empty in the stack variables. |
 | `SESSION_SECRET … must be at least 32 characters` | Generate one: `openssl rand -hex 32`. |
-| `connect to the database: database not reachable` | The database is not up yet (Swarm restarts the app until it is), the password secret differs from the one the volume was initialised with, or the two services do not share the internal network. |
-| `password authentication failed` | The database volume was created with another password. Either restore the old secret or change the role's password inside PostgreSQL. |
+| `connect to the database: database not reachable` | The database is not up yet (Swarm restarts the app until it is), `POSTGRES_PASSWORD` differs from the one the volume was initialised with, or the two services do not share the internal network. |
+| `password authentication failed` | The database volume was created with another password. Either set `POSTGRES_PASSWORD` back to the old value or change the role's password inside PostgreSQL. |
 | Task state `Rejected`, "No such image" | The tag does not exist in the registry, or the node cannot pull (add the registry credentials in Portainer). |
 | Task state `Pending`, "no suitable node" | No node has the label from `DB_PLACEMENT_CONSTRAINT` (`docker node update --label-add whattheclue.db=true <node>`). |
 | `invalid interpolation format` when deploying | A required stack variable is not set (`APP_IMAGE_TAG`, `APP_PUBLIC_URL`, `PROXY_NETWORK`, `TRUSTED_PROXIES`). |

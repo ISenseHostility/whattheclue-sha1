@@ -225,10 +225,11 @@ The manual *Release main* workflow does the same for the tip of `main`
 These three are described step by step in [`deploy/README.md`](deploy/README.md).
 In short:
 
-1. Create the Swarm secrets and label the database node.
+1. Label the database node.
 2. Add a stack in Portainer from `deploy/stack.staging.yml` or
    `deploy/stack.production.yml`, load the matching `*.env.example`, and set
-   `APP_IMAGE_TAG`, `APP_PUBLIC_URL`, `PROXY_NETWORK` and `TRUSTED_PROXIES`.
+   `APP_IMAGE_TAG`, `APP_PUBLIC_URL`, `PROXY_NETWORK`, `TRUSTED_PROXIES`,
+   `POSTGRES_PASSWORD`, `SESSION_SECRET` and `ANTHROPIC_API_KEY`.
 3. In Nginx Proxy Manager add a proxy host: scheme `http`, forward hostname
    `whattheclue-app` (production) or `whattheclue-staging-app` (staging), port
    `8080`, request a Let's Encrypt certificate, enable Force SSL. Put an access
@@ -247,7 +248,8 @@ short explanation. The deployment templates
 the stacks use.
 
 - Every variable also accepts a `NAME_FILE` form that reads the value from a
-  file, so any secret can be a Docker secret.
+  file, so any secret can be a Docker secret. The Swarm stacks in `deploy/`
+  pass passwords and keys as plain stack variables.
 - The app validates its configuration at start-up and exits with a list of
   every problem it found.
 - **Changes take effect only after a restart or redeploy.** In Portainer:

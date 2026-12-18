@@ -132,7 +132,7 @@ the build environment; the reason is given. Test results are in
 
 ## 18. Staging
 
-- [x] Separate stack, database, volume, secrets, cookie name, AI key and budget
+- [x] Separate stack, database, volume, passwords, cookie name, AI key and budget
 - [x] `noindex`, robots.txt disallow, visible staging label
 - [x] Runs alongside production (verified)
 

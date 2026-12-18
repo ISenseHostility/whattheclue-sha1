@@ -109,7 +109,8 @@ On a single-node Swarm with the image built from the committed Dockerfile:
   healthy task kept serving throughout;
 - production stack next to staging with a placeholder key and generation
   disabled: both ran side by side with separate networks, volumes, secrets
-  and aliases; production sent no `X-Robots-Tag: noindex`, staging did;
+  and aliases (the stacks have since moved the passwords and keys from Swarm
+  secrets to stack variables; that form was rendered, not deployed); production sent no `X-Robots-Tag: noindex`, staging did;
 - `admin create` inside the production container;
 - the image refuses `APP_ENV=production` with the mock provider.
 

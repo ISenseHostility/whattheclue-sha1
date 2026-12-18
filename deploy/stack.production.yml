@@ -3,7 +3,8 @@
 # Values written as ${NAME} come from the stack's environment variables in
 # Portainer (Stacks → Add stack → Environment variables, or "Load variables
 # from .env file" with deploy/production.env.example as the template).
-# Secrets are Swarm secrets created beforehand; see deploy/README.md.
+# Passwords and keys are stack variables too (POSTGRES_PASSWORD, SESSION_SECRET,
+# ANTHROPIC_API_KEY, SMTP_PASSWORD); see deploy/README.md.
 #
 # Nothing is published on the host. Nginx Proxy Manager reaches the app over
 # the existing external overlay network under the alias ${APP_NETWORK_ALIAS}.
@@ -22,19 +23,18 @@ services:
       APP_IMAGE: ${APP_IMAGE:-registry.jarno.cc/whattheclue}
       APP_IMAGE_TAG: ${APP_IMAGE_TAG}
 
-      # Database: the app builds its connection string from these values and
-      # reads the password from the Swarm secret.
+      # Database: the app builds its connection string from these values.
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-whattheclue}
       POSTGRES_USER: ${POSTGRES_USER:-whattheclue}
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       DATABASE_MAX_CONNS: ${DATABASE_MAX_CONNS:-20}
 
       # AI: native Anthropic Messages API only. The mock provider is refused
       # when APP_ENV=production.
       AI_PROVIDER: anthropic
-      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is required}
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
       AI_GENERATION_MODEL: ${AI_GENERATION_MODEL:-claude-sonnet-5-5}
       AI_GENERATION_EFFORT: ${AI_GENERATION_EFFORT:-high}
@@ -61,7 +61,7 @@ services:
       # staging. Production starts from generated or privately loaded ones.
       SEED_MYSTERIES: ${SEED_MYSTERIES:-false}
 
-      SESSION_SECRET_FILE: /run/secrets/session_secret
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-wtc_session}
       SESSION_DURATION: ${SESSION_DURATION:-400d}
       SESSION_COOKIE_SECURE: "true"
@@ -73,7 +73,7 @@ services:
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_TLS: ${SMTP_TLS:-starttls}
 
@@ -82,15 +82,6 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:?TRUSTED_PROXIES is required}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       SHUTDOWN_GRACE_PERIOD: 25s
-    secrets:
-      - source: postgres_password
-        target: postgres_password
-      - source: session_secret
-        target: session_secret
-      - source: anthropic_api_key
-        target: anthropic_api_key
-      - source: smtp_password
-        target: smtp_password
     networks:
       internal: {}
       proxy:
@@ -137,11 +128,8 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-whattheclue}
       POSTGRES_USER: ${POSTGRES_USER:-whattheclue}
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       PGDATA: /var/lib/postgresql/data/pgdata
-    secrets:
-      - source: postgres_password
-        target: postgres_password
     volumes:
       - db-data:/var/lib/postgresql/data
     networks:
@@ -195,17 +183,3 @@ networks:
 volumes:
   db-data:
     name: ${DB_VOLUME_NAME:-whattheclue_production_db}
-
-secrets:
-  postgres_password:
-    external: true
-    name: ${SECRET_POSTGRES_PASSWORD:-whattheclue_production_postgres_password}
-  session_secret:
-    external: true
-    name: ${SECRET_SESSION_SECRET:-whattheclue_production_session_secret}
-  anthropic_api_key:
-    external: true
-    name: ${SECRET_ANTHROPIC_API_KEY:-whattheclue_production_anthropic_api_key}
-  smtp_password:
-    external: true
-    name: ${SECRET_SMTP_PASSWORD:-whattheclue_production_smtp_password}

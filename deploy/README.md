@@ -10,7 +10,7 @@ Manager (NPM):
 | Public URL | `https://whattheclue.com` | `https://staging.whattheclue.com` |
 | Alias on the proxy network | `whattheclue-app` | `whattheclue-staging-app` |
 | Internal port | `8080` | `8080` |
-| Database, volume, secrets | its own | its own |
+| Database, volume, passwords | its own | its own |
 | Session cookie | `wtc_session` | `wtc_staging_session` |
 | AI key, models, budget, usage | its own | its own |
 | Search engines | indexed | `noindex`, robots.txt disallows everything |
@@ -64,36 +64,31 @@ docker node update --label-add whattheclue.db=true <node-name>
 The default placement constraint is `node.labels.whattheclue.db == true`
 (`DB_PLACEMENT_CONSTRAINT`). Staging may use the same node or another label.
 
-### 1.3 Secrets
+### 1.3 Passwords and keys
 
-Create four Swarm secrets per environment (Portainer: *Secrets → Add secret*).
-Names can be changed with the `SECRET_*` variables.
+Passwords and keys are ordinary stack variables, entered in Portainer next to
+the other variables (*Stacks → the stack → Environment variables*). Nothing has
+to be created on the Swarm beforehand. Each environment has its own values:
 
-```bash
-# Production
-openssl rand -hex 32 | docker secret create whattheclue_production_postgres_password -
-openssl rand -hex 32 | docker secret create whattheclue_production_session_secret -
-printf '%s' "$ANTHROPIC_KEY"  | docker secret create whattheclue_production_anthropic_api_key -
-printf '%s' "$SMTP_PASSWORD"  | docker secret create whattheclue_production_smtp_password -
+| Variable | Value | Required |
+|---|---|---|
+| `POSTGRES_PASSWORD` | `openssl rand -hex 32` | always |
+| `SESSION_SECRET` | `openssl rand -hex 32` (at least 32 characters) | always |
+| `ANTHROPIC_API_KEY` | the Anthropic API key | production: always; staging: unless `AI_PROVIDER=mock` |
+| `SMTP_PASSWORD` | the SMTP password | only when `SMTP_HOST` is set |
 
-# Staging (different values, different Anthropic key)
-openssl rand -hex 32 | docker secret create whattheclue_staging_postgres_password -
-openssl rand -hex 32 | docker secret create whattheclue_staging_session_secret -
-printf '%s' "$STAGING_ANTHROPIC_KEY" | docker secret create whattheclue_staging_anthropic_api_key -
-printf '%s' "$STAGING_SMTP_PASSWORD" | docker secret create whattheclue_staging_smtp_password -
-```
-
-- Swarm has no optional secrets. If you do not use email, create the
-  `smtp_password` secret with any placeholder text; it is ignored while
-  `SMTP_HOST` is empty. The same goes for the staging Anthropic key when staging
-  runs with `AI_PROVIDER=mock`.
+- These values are readable by everyone who can open the stack in Portainer or
+  run `docker service inspect` on a manager. Restrict access to the stack
+  accordingly, and never commit a filled-in `.env` file.
 - Use a separate Anthropic API key (ideally a separate workspace) for staging so
   spend and rate limits are independent.
 - The PostgreSQL password is only applied when the database volume is first
-  initialised. To change it later, change it inside PostgreSQL as well
-  (`ALTER ROLE … PASSWORD …`), then rotate the secret.
-- Secrets are immutable. To rotate one, create a new secret under a new name,
-  point the matching `SECRET_*` variable at it and update the stack.
+  initialised. To change it later, change it inside PostgreSQL first
+  (`ALTER ROLE … PASSWORD …`), then change `POSTGRES_PASSWORD` and update the
+  stack.
+- To rotate any other value, change the variable and update the stack.
+- The app still accepts a `NAME_FILE` form for every variable, so a stack can
+  be changed back to Swarm secrets without touching the image.
 
 ### 1.4 The image
 
@@ -120,6 +115,7 @@ make docker-push IMAGE=registry.example.com/whattheclue
    - `APP_IMAGE`, `APP_IMAGE_TAG`
    - `APP_PUBLIC_URL=https://staging.whattheclue.com`
    - `PROXY_NETWORK` and `TRUSTED_PROXIES` (from step 1.1)
+   - `POSTGRES_PASSWORD`, `SESSION_SECRET` and `ANTHROPIC_API_KEY` (step 1.3)
 4. *Deploy the stack*. The app waits for the database, applies migrations,
    loads the seed mysteries and becomes healthy in well under a minute.
 5. Create the NPM proxy host (section 4) and an administrator (section 5).
@@ -209,9 +205,9 @@ In Portainer: *Containers → the app container → Console*, command
 no shell, so choose "Command" rather than `/bin/sh`.
 
 Alternative for a first deployment: set `ADMIN_BOOTSTRAP_USERNAME`,
-`ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD_FILE` (a secret) on the
-app service. The account is created at start-up if that username does not exist
-yet. Remove the three variables afterwards.
+`ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` on the app service. The
+account is created at start-up if that username does not exist yet. Remove the
+three variables afterwards.
 
 An existing account can be promoted or demoted:
 
@@ -253,7 +249,7 @@ The `db` service updates with `order: stop-first`, because two PostgreSQL
 instances must never open the same data directory. Updating the database image
 therefore means a short outage; schedule it.
 
-**Configuration changes** (any variable or secret) are applied the same way:
+**Configuration changes** (any variable, passwords and keys included) are applied the same way:
 change the value and update the stack. Environment variables are read once at
 start-up, so nothing changes until the service is redeployed.
 
@@ -336,7 +332,8 @@ Verified on a single-node Swarm (Docker 29) with the image built from this
 repository:
 
 - both stack files render and deploy; both stacks run side by side with
-  separate networks, volumes, secrets and aliases;
+  separate networks, volumes, passwords and aliases (deployed when the
+  passwords and keys were still Swarm secrets; see below);
 - no host ports are published; the database is not reachable from the proxy
   network; the app answers a container on the proxy network and reports
   `ready` (its alias resolved there too);
@@ -355,6 +352,10 @@ so the app was reached through its task address instead of the alias):
 - the Portainer UI steps and stack webhooks;
 - NPM proxy hosts, Let's Encrypt and Force SSL;
 - routing through the service's virtual IP during a rolling update;
-- a multi-node Swarm.
+- a multi-node Swarm;
+- a deployment with the passwords and keys as stack variables. That form was
+  only rendered with `docker compose config` (values filled in, values missing,
+  staging with the mock provider and no key); the deployments above used Swarm
+  secrets.
 
 Check these once on staging before the first production deployment.

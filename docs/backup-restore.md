@@ -2,17 +2,17 @@
 
 All state is in PostgreSQL. The application container holds nothing that
 needs backing up; the image and the stack files can always be recreated from
-the repository and the registry. Secrets live in Swarm and must be kept
-somewhere safe separately (a password manager), because Swarm does not hand
-them back.
+the repository and the registry. Passwords and keys are stack variables in
+Portainer; keep a copy somewhere safe separately (a password manager), because
+they are in neither the repository nor the database dump.
 
 ## What to back up
 
 | What | Where | How |
 |---|---|---|
 | Database | volume `whattheclue_production_db` on the labelled node | `pg_dump`, daily |
-| Secrets | Swarm secrets | keep the original values in a password manager |
-| Stack variables | Portainer stack | export or copy the variable list after each change |
+| Passwords and keys | Portainer stack variables | keep the values in a password manager |
+| Other stack variables | Portainer stack | export or copy the variable list after each change |
 
 The database contains email addresses, password hashes, session token hashes
 and the solutions of unreleased mysteries. Treat dumps as confidential:
