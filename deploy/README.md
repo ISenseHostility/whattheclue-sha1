@@ -328,8 +328,8 @@ repository:
 - both stack files render and deploy; both stacks run side by side with
   separate networks, volumes, secrets and aliases;
 - no host ports are published; the database is not reachable from the proxy
-  network; the app answers on the proxy network under its alias's network and
-  reports `ready`;
+  network; the app answers a container on the proxy network and reports
+  `ready` (its alias resolved there too);
 - the container runs as a non-root user and reports `healthy`;
 - a new tag rolls out start-first (the new task became healthy before the old
   one received `SIGTERM` and logged a clean shutdown);
