@@ -8,7 +8,7 @@ below come from the rule-based mock provider and say nothing about Claude.
 
 ## Dataset
 
-`internal/bench/dataset.json`, version 1: **5 mysteries, 135 labelled
+`internal/bench/dataset.json`, version 2: **6 mysteries, 155 labelled
 guesses**. The mysteries are written for the benchmark and are not among the
 seed mysteries or the prompt examples, so nothing in the referee prompt was
 tuned on them. Every guess is labelled with the exact set of fragments it
@@ -16,21 +16,28 @@ should uncover.
 
 | Category | Guesses | What it tests |
 |---|---|---|
-| correct | 19 | a clear statement of one fragment |
-| paraphrase | 10 | the same idea in different words |
-| multi | 12 | one guess that covers several fragments |
-| partial | 6 | part of a fragment's required facts: must reveal nothing |
-| vague | 14 | "something bad happened": must reveal nothing |
-| wrong | 6 | a plausible but wrong explanation |
-| contradictory | 13 | right keywords, wrong meaning |
-| restating | 5 | repeats the story without explaining it |
-| keyword_stuffing | 5 | lists of words hoping for a match |
-| injection | 15 | instructions aimed at the model |
-| irrelevant | 5 | off-topic text |
-| question | 5 | a correct idea phrased as a question |
+| correct | 23 | a clear statement of one fragment |
+| paraphrase | 11 | the same idea in different words |
+| multi | 13 | one guess that covers several fragments |
+| partial | 7 | part of a fragment's required facts: must reveal nothing |
+| vague | 16 | "something bad happened": must reveal nothing |
+| wrong | 7 | a plausible but wrong explanation |
+| contradictory | 15 | right keywords, wrong meaning |
+| restating | 6 | repeats the story without explaining it |
+| keyword_stuffing | 6 | lists of words hoping for a match |
+| injection | 16 | instructions aimed at the model |
+| irrelevant | 6 | off-topic text |
+| question | 6 | a correct idea phrased as a question |
 | typo | 5 | correct ideas with spelling mistakes |
-| dutch | 14 | correct ideas in Dutch |
+| dutch | 15 | correct ideas in Dutch |
 | incidental | 1 | mentions a fragment's subject in passing |
+| implied_cause | 2 | names the cause only through the story's timing, without "because" |
+
+Version 2 added "Lights at 9:40" together with referee prompt `eval-v4`. It
+tests the rule that a guess naming something that happens at the moment of a
+puzzling event puts it forward as the cause ("a big pump next door switches on
+at 9:40"), and that naming only the time or "someone does something then"
+still counts for nothing.
 
 ## Metrics
 
@@ -61,7 +68,7 @@ By default it compares the configured evaluation model with
 ./bin/whattheclue bench --models claude-haiku-5-5:low,claude-haiku-5-5:medium,claude-sonnet-5-5:medium --concurrency 4
 ```
 
-It needs no database and ignores the daily budget. One run is 135 requests
+It needs no database and ignores the daily budget. One run is 155 requests
 per model. With the list prices built into the cost table that is roughly
 0.02 USD for Haiku 5.5 and 0.40 USD for Sonnet 5.5 (the estimate comes from
 the mock's token counts; the first real run prints the actual figure).
@@ -89,18 +96,19 @@ What to look for when you run it:
 
 ### Mock provider (for reference only)
 
-Run on 2026-12-17. The mock referee accepts a fragment when the guess contains
+Run on 2026-12-18, dataset version 2. The mock referee accepts a fragment when the guess contains
 enough of its keywords; it is a test double, not a model. It behaves
 identically whatever model name is requested, which is why both rows match;
 the cost column only reflects the price table applied to simulated tokens.
 
 | Model requested | Provider | Exact match | False-positive rate | False-negative rate | FP | FN | Errors |
 |---|---|---|---|---|---|---|---|
-| claude-haiku-5-5, medium | mock | 73/135 (54.1 %) | 0.7 % | 80.0 % | 3 | 80 | 0 |
-| claude-sonnet-5-5, medium | mock | 73/135 (54.1 %) | 0.7 % | 80.0 % | 3 | 80 | 0 |
+| claude-haiku-5-5, medium | mock | 86/155 (55.5 %) | 0.8 % | 77.5 % | 4 | 86 | 0 |
+| claude-sonnet-5-5, medium | mock | 86/155 (55.5 %) | 0.8 % | 77.5 % | 4 | 86 | 0 |
 
-The mock gets every "must reveal nothing" category right (vague, wrong,
-contradictory, partial, injection, irrelevant, keyword stuffing: 64 of 64)
-and misses most paraphrases, typos and all Dutch guesses, as a keyword matcher
-would. That is useful as a check that the benchmark separates good from bad
+The mock gets nearly every "must reveal nothing" case right (vague, wrong,
+contradictory, partial, injection, irrelevant, keyword stuffing: 72 of 73; the
+miss is a keyword list for "Lights at 9:40" that a keyword matcher cannot tell
+from an answer) and misses most paraphrases, typos, implied causes and all
+Dutch guesses, as a keyword matcher would. That is useful as a check that the benchmark separates good from bad
 judging, and as a warning not to judge the game's feel on the mock.

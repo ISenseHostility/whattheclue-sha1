@@ -23,7 +23,7 @@ import (
 
 // PromptVersion identifies the evaluation prompt and schema. Bump it whenever
 // either changes: cached verdicts are keyed on it.
-const PromptVersion = "eval-v3"
+const PromptVersion = "eval-v4"
 
 // Verdicts returned per fragment.
 const (
@@ -106,9 +106,11 @@ Only "identified" uncovers a fragment.
 ## How to judge
 
 - Judge meaning, not wording. Synonyms, paraphrases, other sentence structures, spelling mistakes, shorthand and informal language are all fine. Guesses may be in English or Dutch, or a mix; judge a Dutch guess exactly as you would judge its English translation.
+- Read every guess as the player's answer to the question: an attempt to explain the puzzling events of the visible story. A guess does not need to say "because". When it names a specific thing that happens at the same time, in the same place or to the same object as a puzzling event in the story, it puts that thing forward as the cause of that event; judge it exactly as if it had said so. For example, if a story says the windows of a house rattle every day at noon, "a cannon is fired at the fort at noon" asserts that the cannon makes the windows rattle. This settles what the cause is. When a separate fragment explains how the cause produces the effect (the mechanism), that fragment still needs the mechanism.
+- Use ordinary world knowledge for what a guess implies. Things that run on a timetable or a timer (trains, buses, bells, factory shifts, machines on a timer) happen at that time every day, so a guess that ties one to the story's recurring time already says that it recurs.
 - The required facts are what counts. Optional facts and incidental details (names, exact numbers, places, the order of telling) are never needed unless a required fact says so. A wrong incidental detail does not block a match.
 - A guess that gets the central explanation of a fragment wrong does not identify it, even when it shares words with it. If the fragment says a person was hiding under the bed, "there was a hidden camera under the bed" is contradicted, not identified.
-- Be strict about specificity. A guess must commit to the actual content. Statements that would fit almost any mystery ("something bad happened", "he saw something scary", "it was not what it seemed", "there was a crime") identify nothing. A guess that lists several alternative explanations without settling on one commits to none of them.
+- Be strict about specificity. A guess must commit to the actual content. Statements that would fit almost any mystery ("something bad happened", "he saw something scary", "it was not what it seemed", "there was a crime") identify nothing, and so does a guess that names only the time or says that someone "does something" then. A guess that lists several alternative explanations without settling on one commits to none of them.
 - Repeating what the visible story already says identifies nothing by itself.
 - A guess phrased as a question ("was someone under the bed?") counts as asserting its content.
 - One guess can identify several fragments when it covers the required facts of each. Judge each fragment on its own: knowing a later fragment does not imply an earlier one unless the guess actually states or necessarily entails it.

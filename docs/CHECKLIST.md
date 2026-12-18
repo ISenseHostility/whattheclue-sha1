@@ -153,7 +153,7 @@ the build environment; the reason is given. Test results are in
 - [x] Backend scenarios from the brief (see `testing.md` for the mapping)
 - [x] Browser scenarios from the brief on desktop and phone
 - [x] Deterministic mock provider behind the real SDK
-- [x] Benchmark dataset (135 labelled guesses) and benchmark command
+- [x] Benchmark dataset (155 labelled guesses) and benchmark command
 - [ ] **Blocked:** live evaluation tests and benchmark results for Haiku and Sonnet (no API key)
 
 ## 22. Playtesting and refinement
