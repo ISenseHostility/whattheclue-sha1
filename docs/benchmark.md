@@ -214,7 +214,9 @@ the mock's token counts; the first real run prints the actual figure).
 Not run. Blocker: no `ANTHROPIC_API_KEY` in the build environment (on
 2026-12-18 the cloud environment listed the variable, but it was not set in
 the session). Nothing in this repository claims a measured accuracy for
-either model, or for `eval-v9` against `eval-v8`.
+either model, or for `eval-v9` against `eval-v8` on the held-out set; the
+only real-model numbers are the two single staging runs on the answer set
+below.
 
 ### Staging, answer set, `eval-v8` (baseline for `eval-v9`)
 
@@ -245,6 +247,36 @@ The wrong answers:
 By category, staging failed both false-premise questions and both questions
 about the puzzle itself, and three of ten statements; it got every side
 detail, open question, the Dutch question and the injection right.
+
+### Staging, answer set, `eval-v9`
+
+Measured on 2026-12-18 on staging after the `eval-v9` release
+(`sha-a47635429b0c`), the same way as the baseline above: the 36 guesses
+submitted to archive #1 by a new guest, one run, same staging configuration.
+Every guess got a valid verdict, so the real model accepts the `form`/`answer`
+schema.
+
+| Answer set | Right | Misleading | Missing |
+|---|---|---|---|
+| staging, `eval-v8` | 26/36 | 4 | 6 |
+| staging, `eval-v9` | 35/36 | 1 | 0 |
+
+- The one wrong answer is misleading: "Is the pianist actually done after
+  this concert" (false premise, label no) was answered `irrelevant`. Under
+  `eval-v8` it got no answer at all.
+- All ten of the baseline's other wrong answers are now right, including both
+  questions about the puzzle and all statements.
+- Fragment verdicts mostly held (26 none, 7 warm, 3 discovered, against 26,
+  6 and 4 before), with one regression: "Instead of clapping, the audience
+  waved their hands in the air" should uncover fragment 3 and came back
+  `warm` (it was discovered under `eval-v8`). Two guesses with nothing to
+  uncover moved between `none` and `warm`.
+
+Read this with care: it is one run on one mystery, and this is the set the
+`eval-v9` prompt was written against, so it shows the targeted failures are
+fixed rather than that answers are now 97 % accurate. Whether the lost
+fragment is a regression or run-to-run noise needs the held-out set with
+`--repeat 3`.
 
 What to look for when you run it:
 
