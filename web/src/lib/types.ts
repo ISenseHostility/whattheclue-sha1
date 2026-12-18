@@ -3,6 +3,7 @@ export interface AppConfig {
 	environment: string;
 	public_url: string;
 	timezone: string;
+	locale: string;
 	registration_enabled: boolean;
 	guest_leaderboard_enabled: boolean;
 	email_enabled: boolean;

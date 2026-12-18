@@ -33,11 +33,23 @@ export function longDate(date: string): string {
 	return `${DAYS[dow]} ${d} ${LONG_MONTHS[m - 1]} ${y}`;
 }
 
+// Dates and times are formatted for APP_LOCALE (the interface text itself is
+// English); an unknown tag falls back to the browser's own locale.
+let locale: string | undefined;
+
+export function setLocale(tag: string | undefined): void {
+	try {
+		locale = tag ? Intl.getCanonicalLocales(tag)[0] : undefined;
+	} catch {
+		locale = undefined;
+	}
+}
+
 export function dateTime(iso: string | null | undefined): string {
 	if (!iso) return '—';
 	const d = new Date(iso);
 	if (Number.isNaN(d.getTime())) return '—';
-	return d.toLocaleString(undefined, {
+	return d.toLocaleString(locale, {
 		day: 'numeric',
 		month: 'short',
 		hour: '2-digit',
@@ -47,7 +59,7 @@ export function dateTime(iso: string | null | undefined): string {
 
 export function clockTime(iso: string): string {
 	const d = new Date(iso);
-	return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+	return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 export function plural(n: number, one: string, many = one + 's'): string {

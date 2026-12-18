@@ -205,3 +205,16 @@ func TestBootstrapAdminNeedsAllThreeValues(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestLocaleIsValidated(t *testing.T) {
+	for _, ok := range []string{"en", "en-GB", "nl-NL", "zh-Hant-TW"} {
+		if _, err := load(t, map[string]string{"DATABASE_URL": "postgres://u:p@h/d", "APP_LOCALE": ok}, nil); err != nil {
+			t.Errorf("APP_LOCALE=%q should be accepted: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"english", "en_GB", "<script>", "e"} {
+		if _, err := load(t, map[string]string{"DATABASE_URL": "postgres://u:p@h/d", "APP_LOCALE": bad}, nil); err == nil {
+			t.Errorf("APP_LOCALE=%q should be rejected", bad)
+		}
+	}
+}

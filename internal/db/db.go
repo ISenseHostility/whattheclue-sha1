@@ -94,6 +94,15 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
 	for _, r := range results {
 		log.Info("migration applied", "version", r.Source.Version, "duration_ms", r.Duration.Milliseconds())
 	}
+	// A database that was migrated by a newer release still works with this
+	// one as long as releases stay one step compatible (which is what allows
+	// an image rollback), but the operator should know about it.
+	if dbVersion, err := provider.GetDBVersion(ctx); err == nil {
+		if sources := provider.ListSources(); len(sources) > 0 && dbVersion > sources[len(sources)-1].Version {
+			log.Warn("the database schema is newer than this release; run an image at least as new as the schema",
+				"database_version", dbVersion, "release_version", sources[len(sources)-1].Version)
+		}
+	}
 	return nil
 }
 

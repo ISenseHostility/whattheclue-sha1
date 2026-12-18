@@ -1,4 +1,5 @@
 import { api, onSessionRefresh, refreshSession, setCsrf } from './api.ts';
+import { setLocale } from './format.ts';
 import type { AppConfig, Me } from './types.ts';
 
 // Application-wide identity and configuration. Nothing sensitive is stored in
@@ -28,6 +29,7 @@ class Session {
 			const [me, config] = await Promise.all([refreshSession(), api.get<AppConfig>('/config')]);
 			this.apply(me);
 			this.config = config;
+			setLocale(config.locale);
 			this.ready = true;
 		} catch (err) {
 			this.error =

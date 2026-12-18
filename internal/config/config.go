@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -255,6 +256,9 @@ func Load() (*Config, error) {
 	return LoadFrom(os.Getenv, os.ReadFile)
 }
 
+// localeRe accepts simple BCP 47 language tags (language, optional script and region).
+var localeRe = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$`)
+
 // LoadFrom reads configuration using the given lookup functions (for tests).
 func LoadFrom(getenv func(string) string, readFile func(string) ([]byte, error)) (*Config, error) {
 	l := &loader{getenv: getenv, readFile: readFile}
@@ -264,6 +268,9 @@ func LoadFrom(getenv func(string) string, readFile func(string) ([]byte, error))
 	c.Env = l.oneOf("APP_ENV", EnvDevelopment, EnvDevelopment, EnvTest, EnvStaging, EnvProduction)
 	c.Port = l.integer("APP_PORT", 8080, 1, 65535)
 	c.Locale = l.str("APP_LOCALE", "en")
+	if !localeRe.MatchString(c.Locale) {
+		l.fail("APP_LOCALE: %q is not a language tag such as en, en-GB or nl-NL", c.Locale)
+	}
 	c.LogLevel = l.oneOf("APP_LOG_LEVEL", "info", "debug", "info", "warn", "error")
 	c.Image = l.str("APP_IMAGE", "")
 	c.ImageTag = l.str("APP_IMAGE_TAG", "")

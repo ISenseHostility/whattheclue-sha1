@@ -18,6 +18,7 @@ func (s *Server) handleConfig(*http.Request, *reqCtx) (any, error) {
 		"environment":                 s.cfg.Env,
 		"public_url":                  s.cfg.PublicBase(),
 		"timezone":                    s.cfg.Timezone.String(),
+		"locale":                      s.cfg.Locale,
 		"registration_enabled":        s.cfg.RegistrationEnabled,
 		"guest_leaderboard_enabled":   s.cfg.GuestLeaderboardEnabled,
 		"email_enabled":               s.mailer.Enabled(),
