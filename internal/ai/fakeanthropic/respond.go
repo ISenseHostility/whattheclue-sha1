@@ -98,19 +98,28 @@ func respondEvaluate(req *Request) (string, error) {
 		return "", errors.New("mock provider: no player_guess in the user message")
 	}
 	verdicts, assessment := judge(&m, in.Guess)
-	answer := "no_answer"
+	// Like the real referee, the mock always gives an answer and says
+	// separately whether the guess is a yes/no guess at all.
+	form, answer := "no_claim", "irrelevant"
 	if assessment != "manipulation_attempt" {
-		answer = answerGuess(&m, in.Guess)
+		switch a := answerGuess(&m, in.Guess); {
+		case a != "no_answer":
+			form, answer = "yes_no", a
+		case isOpenQuestion(in.Guess):
+			form = "open_question"
+		}
 	}
 	type ev struct {
 		FragmentID string `json:"fragment_id"`
 		Verdict    string `json:"verdict"`
 	}
+	// Fields in the order of the referee's schema.
 	out := struct {
-		Evaluations     []ev   `json:"evaluations"`
+		Form            string `json:"form"`
 		Answer          string `json:"answer"`
+		Evaluations     []ev   `json:"evaluations"`
 		GuessAssessment string `json:"guess_assessment"`
-	}{Evaluations: []ev{}, Answer: answer, GuessAssessment: assessment}
+	}{Form: form, Answer: answer, Evaluations: []ev{}, GuessAssessment: assessment}
 	for i, f := range m.Fragments {
 		out.Evaluations = append(out.Evaluations, ev{FragmentID: f.ID, Verdict: verdicts[i]})
 	}

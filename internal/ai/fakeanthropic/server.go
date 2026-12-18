@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"regexp"
@@ -32,6 +33,7 @@ type Request struct {
 	Input       string         // JSON payload found inside <input>…</input>
 	HasSchema   bool           //
 	Raw         map[string]any // the full decoded request body
+	Body        string         // the request body as sent, with its key order
 	APIKey      string
 	ThinkingTyp string
 }
@@ -216,12 +218,15 @@ func parse(r *http.Request) (*Request, *apiError) {
 	if r.Header.Get("anthropic-version") == "" {
 		return nil, &apiError{400, "invalid_request_error", "anthropic-version header is required"}
 	}
+	data, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, 4<<20))
+	if err != nil {
+		return nil, &apiError{400, "invalid_request_error", "request body is too large or unreadable"}
+	}
 	var body map[string]any
-	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 4<<20))
-	if err := dec.Decode(&body); err != nil {
+	if err := json.Unmarshal(data, &body); err != nil {
 		return nil, &apiError{400, "invalid_request_error", "request body is not valid JSON"}
 	}
-	req := &Request{Raw: body, APIKey: r.Header.Get("x-api-key")}
+	req := &Request{Raw: body, Body: string(data), APIKey: r.Header.Get("x-api-key")}
 	if req.APIKey == "" {
 		// The Go SDK sends API keys as a bearer credential.
 		req.APIKey = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")

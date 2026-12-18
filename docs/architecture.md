@@ -100,8 +100,8 @@ abandoned attempts are not ranked.
 
 - One request per new guess to the evaluation model (`claude-haiku-5-5`,
   medium effort by default) with adaptive thinking and a JSON Schema
-  structured output: a verdict per fragment (`identified`, `partial`, `none`)
-  and, when the guess is a yes/no question, its answer.
+  structured output: the form of the guess, its yes/no answer, and a verdict
+  per fragment (`identified`, `partial`, `none`).
 - The system prompt holds the fixed judging rules, then the mystery with all
   fragments, required facts and criteria. Both blocks are marked for prompt
   caching. The player's guess is the only thing in the user turn, wrapped and
@@ -125,9 +125,17 @@ abandoned attempts are not ranked.
   none.
 - **Yes/no answers.** Every guess gets an answer, whether it is a question
   ("Is there a train?") or a statement ("a train makes it play"). The referee
-  returns `answer` with every verdict: `yes`, `no`, `irrelevant` (the story
-  leaves it open and it does not matter) or `no_answer` (an open question such
-  as "why did he leave?", or text that says nothing about the story). The
+  first returns the `form` of the guess, judged from its wording alone:
+  `yes_no`, `open_question` ("why did he leave?") or `no_claim` (text that
+  says nothing about the story, a bare list of words, a manipulation
+  attempt). It then always returns `answer`: `yes`, `no` or `irrelevant` (the
+  story leaves it open and it does not matter). The answer is shown only for a
+  `yes_no` guess. Keeping the form apart from the answer means the model
+  cannot avoid a hard question by calling it unanswerable, and the rules for
+  verdicts (vague guesses and guesses that list alternatives uncover nothing)
+  do not decide whether a guess is answered. The schema lists the fields in
+  that order (form, answer, verdicts) on purpose, because the model writes
+  them in schema order. The
   answer is stored on the guess (`guesses.answer`, NULL when there is none)
   and shown before the outcome ("No. No new discoveries."). Answering does not
   change how a guess is judged for fragments: it costs one point and can be
