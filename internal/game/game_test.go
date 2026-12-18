@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/isensehostility/whattheclue/internal/ai/fakeanthropic"
 	"github.com/isensehostility/whattheclue/internal/game"
 	"github.com/isensehostility/whattheclue/internal/gametime"
 	"github.com/isensehostility/whattheclue/internal/store"
@@ -26,6 +27,31 @@ func start(t *testing.T, overrides ...string) *testapp.Harness {
 	h := testapp.New(t, "2026-03-10 12:00", overrides...)
 	h.Seed()
 	return h
+}
+
+// referee makes the mock return these verdicts (fragment id, verdict pairs;
+// unlisted fragments are not identified) for every guess that follows. Called
+// with no pairs, it restores the mock's own judgement.
+func referee(h *testapp.Harness, pairs ...string) {
+	if len(pairs) == 0 {
+		h.Mock.SetOverride("evaluate-guess", nil)
+		return
+	}
+	type ev struct {
+		ID      string `json:"fragment_id"`
+		Verdict string `json:"verdict"`
+	}
+	out := struct {
+		Evaluations []ev   `json:"evaluations"`
+		Assessment  string `json:"guess_assessment"`
+	}{Assessment: "specific"}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		out.Evaluations = append(out.Evaluations, ev{pairs[i], pairs[i+1]})
+	}
+	b, _ := json.Marshal(out)
+	h.Mock.SetOverride("evaluate-guess", func(*fakeanthropic.Request) *fakeanthropic.Override {
+		return &fakeanthropic.Override{Text: string(b)}
+	})
 }
 
 func guess(t *testing.T, h *testapp.Harness, a game.Actor, target game.Target, text string) *game.GuessResult {
@@ -138,7 +164,9 @@ func TestGuessFeedbackAndScoring(t *testing.T) {
 	}
 
 	// Saying the same thing in other words costs a point but reveals nothing new.
+	referee(h, "f1", "identified")
 	again := guess(t, h, a, today, "Truly: "+answers[0])
+	referee(h)
 	if again.Guess.Outcome != store.OutcomeAlready || again.Guess.Message != "You've already uncovered that part." || again.State.GuessCount != 3 {
 		t.Errorf("repeat = %+v (count %d)", again.Guess, again.State.GuessCount)
 	}
@@ -161,12 +189,59 @@ func TestMessages(t *testing.T) {
 		{store.OutcomeDiscovered, 4, "You uncovered 4 parts of the story."},
 		{store.OutcomeNone, 0, "No new discoveries."},
 		{store.OutcomeAlready, 0, "You've already uncovered that part."},
+		{store.OutcomeWarm, 0, "Warm — you're onto something. Be more specific."},
 	}
 	for _, c := range cases {
 		if got := game.Message(c.outcome, c.revealed); got != c.want {
 			t.Errorf("Message(%s, %d) = %q, want %q", c.outcome, c.revealed, got, c.want)
 		}
 	}
+}
+
+func TestWarmGuess(t *testing.T) {
+	h := start(t)
+	a := h.Guest()
+	tut := game.Target{Tutorial: true}
+
+	// Through the mock's own judgement: on the right track (someone hiding,
+	// but not under the bed) is warm, and counted like any other guess.
+	close := guess(t, h, a, tut, "someone was hiding in his room")
+	if close.Guess.Outcome != store.OutcomeWarm || close.Guess.Revealed != 0 || close.State.FoundCount != 0 || close.State.GuessCount != 1 {
+		t.Fatalf("close guess = %+v, found %d", close.Guess, close.State.FoundCount)
+	}
+	if close.Guess.Message != "Warm — you're onto something. Be more specific." {
+		t.Errorf("message = %q", close.Guess.Message)
+	}
+	// The warm outcome survives a reload of the game.
+	if st := h.State(a, tut); st.Guesses[0].Outcome != store.OutcomeWarm || st.Guesses[0].Message != close.Guess.Message {
+		t.Errorf("stored guess = %+v", st.Guesses[0])
+	}
+
+	// With scripted verdicts, the order of precedence.
+	b := h.Guest()
+	steps := []struct {
+		text    string
+		verdict []string
+		want    string
+	}{
+		// A single keyword is never warm: it must not be a way to probe the story.
+		{"hiding", []string{"f2", "partially_identified"}, store.OutcomeNone},
+		{"he looked at the picture closely", []string{"f2", "partially_identified"}, store.OutcomeWarm},
+		// Uncovering something beats being close to something else.
+		{"there was a man under the bed", []string{"f2", "identified", "f3", "partially_identified"}, store.OutcomeDiscovered},
+		// Being close to a part the player already has is no longer news.
+		{"a burglar hid beneath the bed", []string{"f2", "partially_identified"}, store.OutcomeNone},
+		// A restatement that is also close to a hidden part is still a useful hint.
+		{"the man under the bed scared him off", []string{"f2", "identified", "f3", "partially_identified"}, store.OutcomeWarm},
+		{"he saw the man under the bed", []string{"f2", "identified"}, store.OutcomeAlready},
+	}
+	for _, s := range steps {
+		referee(h, s.verdict...)
+		if got := guess(t, h, b, tut, s.text); got.Guess.Outcome != s.want {
+			t.Errorf("%q with %v: outcome %q, want %q", s.text, s.verdict, got.Guess.Outcome, s.want)
+		}
+	}
+	referee(h)
 }
 
 func TestOneGuessCanUncoverSeveralFragments(t *testing.T) {

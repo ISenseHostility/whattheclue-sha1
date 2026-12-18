@@ -12,6 +12,20 @@ test.describe('how to play', () => {
 		await expect(page.getByTestId('game')).toContainText('Practice case');
 	});
 
+	test('a guess on the right track is marked warm', async ({ page }) => {
+		await page.goto('/how-to-play');
+		const game = new GamePage(page);
+		await expect(game.game).toBeVisible();
+		await game.guess('someone was hiding in his room');
+		await expect(game.feedback).toContainText("Warm — you're onto something. Be more specific.");
+		await expect(game.feedback.locator('[data-tone]')).toHaveAttribute('data-tone', 'warm');
+		await expect(game.discovered()).toHaveCount(0);
+		const row = page.getByTestId('guess').first();
+		await expect(row).toHaveAttribute('data-outcome', 'warm');
+		await expect(row).toContainText('Warm');
+		await expect(row.locator('.sr-only')).toHaveText("Warm — you're onto something. Be more specific.");
+	});
+
 	test('the practice case can be solved with the suggested guesses and replayed', async ({ page }) => {
 		await page.goto('/how-to-play');
 		const game = new GamePage(page);

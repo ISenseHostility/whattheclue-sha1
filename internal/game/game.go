@@ -165,6 +165,8 @@ func Message(outcome string, revealed int) string {
 		return fmt.Sprintf("You uncovered %d parts of the story.", revealed)
 	case outcome == store.OutcomeAlready:
 		return "You've already uncovered that part."
+	case outcome == store.OutcomeWarm:
+		return "Warm — you're onto something. Be more specific."
 	}
 	return "No new discoveries."
 }
@@ -376,6 +378,8 @@ func (s *Service) share(pm *store.PublicMystery, att *store.Attempt, guesses []s
 			grid = append(grid, strings.Repeat("🟩", max(g.Revealed, 1)))
 		case store.OutcomeAlready:
 			grid = append(grid, "🟨")
+		case store.OutcomeWarm:
+			grid = append(grid, "🟧")
 		default:
 			grid = append(grid, "⬛")
 		}
@@ -539,6 +543,8 @@ func (s *Service) SubmitGuess(ctx context.Context, actor Actor, t Target, raw, k
 		switch {
 		case len(fresh) > 0:
 			outcome = store.OutcomeDiscovered
+		case warm(verdict.Partial, fragIDs, have):
+			outcome = store.OutcomeWarm
 		case len(verdict.Identified) > 0:
 			outcome = store.OutcomeAlready
 		}
@@ -579,6 +585,17 @@ func (s *Service) SubmitGuess(ctx context.Context, actor Actor, t Target, raw, k
 		return nil, err
 	}
 	return result, nil
+}
+
+// warm reports whether a guess came close to a part the player has not
+// uncovered yet. Being close to a part they already have tells them nothing.
+func warm(partial []int, fragIDs map[int]string, have map[int]bool) bool {
+	for _, pos := range partial {
+		if _, ok := fragIDs[pos]; ok && !have[pos] {
+			return true
+		}
+	}
+	return false
 }
 
 func guessView(g *store.Guess) GuessView {

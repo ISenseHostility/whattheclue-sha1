@@ -180,6 +180,9 @@ const (
 	OutcomeDiscovered = "discovered"
 	OutcomeNone       = "none"
 	OutcomeAlready    = "already"
+	// OutcomeWarm: nothing uncovered, but the guess is on the right track for a
+	// part the player has not uncovered yet.
+	OutcomeWarm = "warm"
 )
 
 // Guess is one accepted (charged) guess.

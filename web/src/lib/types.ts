@@ -31,7 +31,7 @@ export interface FragmentView {
 	guess_seq?: number;
 }
 
-export type Outcome = 'discovered' | 'already' | 'none';
+export type Outcome = 'discovered' | 'warm' | 'already' | 'none';
 
 export interface GuessView {
 	seq: number;

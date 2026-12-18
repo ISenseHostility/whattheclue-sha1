@@ -117,6 +117,11 @@ abandoned attempts are not ranked.
   ever part of the request or the cache key.
 - Only `identified` reveals a fragment. Restating the story, vague guesses,
   keyword lists and partially right answers reveal nothing.
+- A `partial` verdict on a fragment the player has not uncovered yet marks the
+  guess **warm** (guess outcome `warm`, 🟧 in the share grid), unless the same
+  guess uncovers something. The marker does not say which part it is close to,
+  and a one-word guess is never warm. Precedence: discovered, warm, already,
+  none.
 
 ## Writing mysteries (`internal/generator`, `internal/scheduler`)
 
