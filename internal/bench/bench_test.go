@@ -138,3 +138,45 @@ func TestRunAgainstMockProvider(t *testing.T) {
 		t.Error("the markdown report does not say the results come from the mock provider")
 	}
 }
+
+func TestAnswerSetIsScored(t *testing.T) {
+	d, err := LoadAnswers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	labels := map[string]int{}
+	for _, m := range d.Mysteries {
+		for _, c := range m.Cases {
+			if c.Answer == "" {
+				t.Errorf("answer set case %q has no answer label", c.Guess)
+			}
+			labels[c.Answer]++
+		}
+	}
+	for _, want := range []string{"yes", "no", "irrelevant", AnswerNone} {
+		if labels[want] == 0 {
+			t.Errorf("no answer set case expects %q", want)
+		}
+	}
+	if _, err := Parse([]byte(`{"version":1,"mysteries":[{"id":"x","title":"t","story":"s","question":"q?","fragments":[` +
+		`{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"},{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"},{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"}],` +
+		`"cases":[{"guess":"g","expect":[],"category":"c","answer":"maybe"}]}]}`)); err == nil {
+		t.Error("an unknown answer label was accepted")
+	}
+
+	_, url := testutil.Fake(t)
+	cfg := testutil.Config(t)
+	rec := &recorder{}
+	cal, _ := testutil.Calendar(t, "2026-03-10 12:00")
+	client, err := ai.NewClient(ai.Options{Config: cfg, BaseURL: url, APIKey: "mock-key", Provider: "mock", Recorder: rec, Calendar: cal, Logger: testutil.Logger()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Run(context.Background(), cfg, client, rec, d, cfg.Evaluation, 4, testutil.Logger())
+	if r.Errors != 0 || r.Answers != r.Cases || r.AnswersRight+len(r.AnswerMisses) != r.Answers {
+		t.Fatalf("answers %d right of %d, %d misses, %d cases, %d errors", r.AnswersRight, r.Answers, len(r.AnswerMisses), r.Cases, r.Errors)
+	}
+	if md := Markdown([]*Report{r}, d); !strings.Contains(md, "Yes/no answers") {
+		t.Error("the markdown report has no answer column")
+	}
+}

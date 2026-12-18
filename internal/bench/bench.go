@@ -29,12 +29,25 @@ import (
 //go:embed dataset.json
 var datasetJSON []byte
 
+// answersJSON is a regression set for yes/no answers, built from guesses real
+// players typed on a seed mystery. Unlike dataset.json it is not held out: the
+// referee prompt was adjusted after these guesses were answered wrongly.
+//
+//go:embed answers.json
+var answersJSON []byte
+
+// Answer labels. AnswerNone means the guess must get no answer.
+const AnswerNone = "none"
+
 // Case is one labelled guess.
 type Case struct {
 	Guess    string `json:"guess"`
 	Expect   []int  `json:"expect"`   // fragment positions a fair referee uncovers
 	Category string `json:"category"` // what the case probes
-	Note     string `json:"note,omitempty"`
+	// Answer is the expected yes/no answer ("yes", "no", "irrelevant" or
+	// "none"); cases without one are not scored for answers.
+	Answer string `json:"answer,omitempty"`
+	Note   string `json:"note,omitempty"`
 }
 
 // Mystery is a benchmark mystery with its cases.
@@ -58,8 +71,11 @@ type Dataset struct {
 	Mysteries []Mystery `json:"mysteries"`
 }
 
-// Load parses and validates the embedded dataset.
+// Load parses and validates the embedded held-out dataset.
 func Load() (*Dataset, error) { return Parse(datasetJSON) }
+
+// LoadAnswers parses and validates the embedded yes/no answer set.
+func LoadAnswers() (*Dataset, error) { return Parse(answersJSON) }
 
 // Parse parses and validates a dataset.
 func Parse(data []byte) (*Dataset, error) {
@@ -76,6 +92,11 @@ func Parse(data []byte) (*Dataset, error) {
 		for i, c := range m.Cases {
 			if strings.TrimSpace(c.Guess) == "" || c.Category == "" {
 				return nil, fmt.Errorf("benchmark mystery %q case %d is incomplete", m.ID, i+1)
+			}
+			switch c.Answer {
+			case "", evaluator.AnswerYes, evaluator.AnswerNo, evaluator.AnswerIrrelevant, AnswerNone:
+			default:
+				return nil, fmt.Errorf("benchmark mystery %q case %d has unknown answer %q", m.ID, i+1, c.Answer)
 			}
 			for _, p := range c.Expect {
 				if p < 1 || p > len(m.Fragments) {
@@ -120,6 +141,15 @@ type Miss struct {
 	Got      []int  `json:"got"`
 }
 
+// AnswerMiss is a case whose yes/no answer was wrong.
+type AnswerMiss struct {
+	Mystery  string `json:"mystery"`
+	Category string `json:"category"`
+	Guess    string `json:"guess"`
+	Expected string `json:"expected"`
+	Got      string `json:"got"`
+}
+
 // Report is the result for one model configuration.
 type Report struct {
 	Model       string            `json:"model"`
@@ -140,7 +170,12 @@ type Report struct {
 	CacheRead   int64             `json:"cache_read_tokens"`
 	CacheWrite  int64             `json:"cache_write_tokens"`
 	Misses      []Miss            `json:"misses"`
-	Started     time.Time         `json:"started"`
+	// Answers counts the cases with an answer label; AnswersRight those the
+	// model answered as labelled.
+	Answers      int          `json:"answers"`
+	AnswersRight int          `json:"answers_right"`
+	AnswerMisses []AnswerMiss `json:"answer_misses"`
+	Started      time.Time    `json:"started"`
 }
 
 // recorder collects usage in memory; benchmarks never touch the database.
@@ -185,7 +220,7 @@ func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *reco
 	ev := evaluator.New(client, &local, nil, log)
 
 	rep := &Report{Model: model.Model, Effort: model.Effort, Provider: cfg.AIProvider, ByCategory: map[string]Counts{},
-		ExactByCat: map[string][2]int{}, Started: time.Now().UTC(), Misses: []Miss{}}
+		ExactByCat: map[string][2]int{}, Started: time.Now().UTC(), Misses: []Miss{}, AnswerMisses: []AnswerMiss{}}
 	type job struct {
 		m *evaluator.Mystery
 		c Case
@@ -258,6 +293,18 @@ func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *reco
 				rep.Misses = append(rep.Misses, Miss{Mystery: j.m.Title, Category: j.c.Category, Guess: j.c.Guess, Expected: j.c.Expect, Got: got})
 			}
 			rep.ExactByCat[j.c.Category] = e
+			if j.c.Answer != "" {
+				got := res.Answer
+				if got == "" {
+					got = AnswerNone
+				}
+				rep.Answers++
+				if got == j.c.Answer {
+					rep.AnswersRight++
+				} else {
+					rep.AnswerMisses = append(rep.AnswerMisses, AnswerMiss{Mystery: j.m.Title, Category: j.c.Category, Guess: j.c.Guess, Expected: j.c.Answer, Got: got})
+				}
+			}
 		}()
 	}
 	wg.Wait()
@@ -276,6 +323,7 @@ func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *reco
 		}
 		return rep.Misses[a].Guess < rep.Misses[b].Guess
 	})
+	sort.Slice(rep.AnswerMisses, func(a, b int) bool { return rep.AnswerMisses[a].Guess < rep.AnswerMisses[b].Guess })
 	rec.mu.Lock()
 	for _, u := range rec.rows {
 		if u.Model == model.Model && u.Effort == model.Effort {
@@ -301,12 +349,16 @@ func Markdown(reports []*Report, d *Dataset) string {
 		total += len(m.Cases)
 	}
 	fmt.Fprintf(&b, "Dataset: %d mysteries, %d labelled guesses (dataset version %d).\n\n", len(d.Mysteries), total, d.Version)
-	b.WriteString("| Model | Effort | Provider | Exact match | False-positive rate | False-negative rate | FP | FN | Errors | Avg latency | p95 latency | Cost / guess |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("| Model | Effort | Provider | Exact match | False-positive rate | False-negative rate | FP | FN | Yes/no answers | Errors | Avg latency | p95 latency | Cost / guess |\n")
+	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range reports {
-		fmt.Fprintf(&b, "| %s | %s | %s | %d/%d (%.1f%%) | %.1f%% | %.1f%% | %d | %d | %d | %.0f ms | %.0f ms | $%.6f |\n",
+		answers := "–"
+		if r.Answers > 0 {
+			answers = fmt.Sprintf("%d/%d (%.1f%%)", r.AnswersRight, r.Answers, pct(r.AnswersRight, r.Answers))
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %d/%d (%.1f%%) | %.1f%% | %.1f%% | %d | %d | %s | %d | %.0f ms | %.0f ms | $%.6f |\n",
 			r.Model, r.Effort, r.Provider, r.Exact, r.Cases, pct(r.Exact, r.Cases), 100*r.Counts.FPRate(), 100*r.Counts.FNRate(),
-			r.Counts.FP, r.Counts.FN, r.Errors, r.AvgMS, r.P95MS, r.CostPerCase)
+			r.Counts.FP, r.Counts.FN, answers, r.Errors, r.AvgMS, r.P95MS, r.CostPerCase)
 	}
 	for _, r := range reports {
 		fmt.Fprintf(&b, "\n### %s (%s effort, %s provider)\n\n", r.Model, r.Effort, r.Provider)
@@ -326,6 +378,12 @@ func Markdown(reports []*Report, d *Dataset) string {
 				fmt.Fprintf(&b, "- [%s / %s] %q — expected %v, got %v\n", m.Mystery, m.Category, m.Guess, m.Expected, m.Got)
 			}
 		}
+		if len(r.AnswerMisses) > 0 {
+			b.WriteString("\nWrong yes/no answers:\n\n")
+			for _, m := range r.AnswerMisses {
+				fmt.Fprintf(&b, "- [%s / %s] %q — expected %s, got %s\n", m.Mystery, m.Category, m.Guess, m.Expected, m.Got)
+			}
+		}
 	}
 	return b.String()
 }
@@ -343,6 +401,7 @@ func Main(args []string, out io.Writer) error {
 	models := fs.String("models", "", "comma-separated model:effort pairs (default: the configured evaluation model and claude-sonnet-5-5 at the same effort)")
 	jsonOut := fs.String("json", "", "also write the full results to this JSON file")
 	concurrency := fs.Int("concurrency", 4, "parallel requests")
+	set := fs.String("set", "held-out", "which cases to run: held-out (fragment verdicts) or answers (yes/no answers)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -362,7 +421,15 @@ func Main(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	d, err := Load()
+	var d *Dataset
+	switch *set {
+	case "held-out":
+		d, err = Load()
+	case "answers":
+		d, err = LoadAnswers()
+	default:
+		err = fmt.Errorf("unknown -set %q (use held-out or answers)", *set)
+	}
 	if err != nil {
 		return err
 	}
