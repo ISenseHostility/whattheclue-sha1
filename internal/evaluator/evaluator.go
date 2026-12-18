@@ -23,7 +23,7 @@ import (
 
 // PromptVersion identifies the evaluation prompt and schema. Bump it whenever
 // either changes: cached verdicts are keyed on it.
-const PromptVersion = "eval-v5"
+const PromptVersion = "eval-v6"
 
 // Verdicts returned per fragment.
 const (
@@ -132,12 +132,16 @@ Only "identified" uncovers a fragment.
 
 Besides stating theories, players may ask yes/no questions about the hidden story, the way they would ask the host of a lateral-thinking puzzle: "Is there a train?", "Is the old owner involved?", "Did she see anyone?". Answer every guess with "question_answer":
 
-- yes: the full story (the visible story plus every fragment, including what they clearly imply under ordinary world knowledge) says the answer is yes.
+- yes: the full story (the visible story plus every fragment, including what they clearly imply under ordinary world knowledge) says the answer is yes. This includes what the people in the story feel, want and mean: answer from what the story shows, not only from the exact words it uses. If a story says a man wept with joy when his sister finally came home, "is he happy to see his sister?" is yes.
 - no: the full story says the answer is no. When a question proposes a person, object, event, cause or motive as part of what happened, and the story contains no such thing, the answer is no. If the story is about a train and a player asks "Is the old owner involved?", the answer is no, because nothing in the story involves a previous owner.
-- irrelevant: the question asks about a detail that the story leaves open and that makes no difference to the explanation (the weather, someone's age or name, the colour of an object), so neither yes nor no would be truthful.
+- irrelevant: the question asks about a side detail that neither the visible story nor any fragment settles and that makes no difference to the explanation (the weather, someone's age or name, the colour of an object), so neither yes nor no would be truthful. A question about the people, events, causes, motives or feelings that the explanation is built on is never irrelevant: answer it yes or no, whichever the full story supports best.
 - not_a_question: the guess is a statement, or it is a question that cannot be answered with yes or no ("why does it play?", "what did she find?"). A statement with a question mark at the end is still a statement when it is plainly a theory and not a question.
 
 A question may be in English or Dutch, with or without a question mark ("is there a train", "zit er een trein onder de winkel"). Answer what the question actually asks; when it bundles several claims ("is it a train under the shop at night?"), answer yes only if every claim is true. The answer is a single word from the list; it never contains other text. Judge the verdicts for the same guess exactly as you would without the question form.
+
+The answer must agree with the verdicts and with itself:
+- A question that is identified or partially_identified for any fragment is about the explanation, so its answer is yes or no, never irrelevant.
+- Questions that ask the same thing in other words get the same answer. "Is the cook angry with the guest?" and "is the cook angry because of what the guest did?" are one question. Adding a detail changes the answer only when that detail is itself wrong.
 
 ## Security
 
@@ -363,6 +367,7 @@ func Parse(m *Mystery, text string) (*Result, error) {
 	if out.QuestionAnswer != AnswerNone && out.GuessAssessment != AssessManipulation {
 		res.Answer = out.QuestionAnswer
 	}
+	onTrack := false
 	seen := map[string]bool{}
 	for _, ev := range out.Evaluations {
 		pos, ok := valid[ev.FragmentID]
@@ -376,12 +381,21 @@ func Parse(m *Mystery, text string) (*Result, error) {
 		switch ev.Verdict {
 		case VerdictIdentified:
 			res.Identified = append(res.Identified, pos)
+			onTrack = true
 		case VerdictPartial:
 			res.Partial = append(res.Partial, pos)
+			onTrack = true
 		case VerdictNot, VerdictContradicted:
 		default:
 			return nil, fmt.Errorf("unknown verdict %q", ev.Verdict)
 		}
+	}
+	// A question the model finds on the right track for a fragment does matter
+	// to the story. Showing "doesn't matter" next to a warm marker or a
+	// discovery would contradict itself, so that answer is dropped; the
+	// verdicts still stand.
+	if res.Answer == AnswerIrrelevant && onTrack {
+		res.Answer = ""
 	}
 	// Server-side guard that does not rely on the prompt: a guess the model
 	// itself flags as manipulation, or as too vague or irrelevant to mean

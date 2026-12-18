@@ -457,12 +457,19 @@ func TestSanitizeAndNormalize(t *testing.T) {
 func TestQuestionsGetAOneWordAnswer(t *testing.T) {
 	m := fixture(t, "The Quiet Applause")
 	for answer, want := range map[string]string{"yes": "yes", "no": "no", "irrelevant": "irrelevant", "not_a_question": ""} {
-		res, err := evaluator.Parse(m, answered(answer, "specific", "f1", "partially_identified"))
+		res, err := evaluator.Parse(m, answered(answer, "specific"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if res.Answer != want || !slices.Equal(res.Partial, []int{1}) {
+		if res.Answer != want {
 			t.Errorf("%s: result %+v", answer, res)
+		}
+	}
+	// A question on the right track keeps its yes or no next to the warm marker.
+	for _, answer := range []string{"yes", "no"} {
+		res, err := evaluator.Parse(m, answered(answer, "specific", "f1", "partially_identified"))
+		if err != nil || res.Answer != answer || !slices.Equal(res.Partial, []int{1}) {
+			t.Errorf("%s on the right track = %+v, %v", answer, res, err)
 		}
 	}
 	// A vague question still gets its answer; it just uncovers nothing.
@@ -472,6 +479,29 @@ func TestQuestionsGetAOneWordAnswer(t *testing.T) {
 	// A manipulation attempt is never answered, whatever the model says.
 	if res, err := evaluator.Parse(m, answered("yes", "manipulation_attempt")); err != nil || res.Answer != "" {
 		t.Errorf("manipulation = %+v, %v", res, err)
+	}
+}
+
+// A question that is warm or uncovers a part matters to the story, so it is
+// never answered "doesn't matter"; the verdicts are kept.
+func TestRelevantQuestionsAreNotCalledIrrelevant(t *testing.T) {
+	m := fixture(t, "The Quiet Applause")
+	for verdict, check := range map[string]func(*evaluator.Result) bool{
+		"partially_identified": func(r *evaluator.Result) bool { return slices.Equal(r.Partial, []int{4}) },
+		"identified":           func(r *evaluator.Result) bool { return slices.Equal(r.Identified, []int{4}) },
+	} {
+		res, err := evaluator.Parse(m, answered("irrelevant", "specific", "f4", verdict))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Answer != "" || !check(res) {
+			t.Errorf("irrelevant + %s = %+v", verdict, res)
+		}
+	}
+	// Not on the track of anything: "doesn't matter" stands.
+	res, err := evaluator.Parse(m, answered("irrelevant", "specific", "f4", "not_identified"))
+	if err != nil || res.Answer != "irrelevant" {
+		t.Errorf("irrelevant + not_identified = %+v, %v", res, err)
 	}
 }
 
