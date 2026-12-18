@@ -113,8 +113,6 @@ Each test gets its own database through `internal/testutil`.
 - `internal/seed/mysteries.json` is public development content and is disabled
   by default in production.
 - Rate limits are in memory because the service runs as exactly one replica.
-- Workflows check out with `GIT_DEFAULT_HASH=sha256` because the repository uses
-  SHA-256 object names.
 
 ## Before you finish
 
