@@ -3,7 +3,7 @@
 
 	const suggestions = [
 		'He took the photo in a mirror, so it showed the room behind him',
-		'Someone was hiding under his bed',
+		'Was someone hiding under his bed?',
 		'He pretended nothing was wrong and calmly left the room',
 		'He called the police and they caught the intruder'
 	];
@@ -28,8 +28,11 @@
 		</li>
 		<li class="card p-5">
 			<p class="num text-sm text-amber">02</p>
-			<h2 class="mt-1 text-xl">Say what you think happened</h2>
-			<p class="mt-2 text-soft">Write a theory in your own words, in English or Dutch. You don't need the exact wording — the meaning is what counts.</p>
+			<h2 class="mt-1 text-xl">Say what you think happened, or ask</h2>
+			<p class="mt-2 text-soft">
+				Write a theory in your own words, in English or Dutch. You don't need the exact wording — the meaning is what counts. You can also ask a
+				yes/no question, like “Is there a train?”, and the referee answers it.
+			</p>
 		</li>
 		<li class="card p-5">
 			<p class="num text-sm text-amber">03</p>
@@ -39,7 +42,9 @@
 		<li class="card p-5">
 			<p class="num text-sm text-amber">04</p>
 			<h2 class="mt-1 text-xl">Every guess counts</h2>
-			<p class="mt-2 text-soft">Each accepted guess costs one point, hit or miss. Your score is the number of guesses you needed. Lower is better.</p>
+			<p class="mt-2 text-soft">
+				Each accepted guess or question costs one point, hit or miss. Your score is the number of guesses you needed. Lower is better.
+			</p>
 		</li>
 	</ol>
 
@@ -58,11 +63,22 @@
 			<li><strong>“You uncovered 2 parts of the story.”</strong> One guess, several parts. Efficient.</li>
 			<li><strong>“No new discoveries.”</strong> Nothing matched. It still costs a point.</li>
 			<li><strong>“You've already uncovered that part.”</strong> True, but you knew that already. It still costs a point.</li>
+			<li><strong>“Warm — you're onto something.”</strong> Close to a hidden part, but not quite there. Be more specific.</li>
+		</ul>
+
+		<h2>Asking questions</h2>
+		<p>Not sure where to start? Ask a question that can be answered with yes or no. The referee knows the whole story and answers:</p>
+		<ul>
+			<li><strong>“Yes.”</strong> or <strong>“No.”</strong> For a story about a music box that plays by itself at night, “Is there a train?” gets a yes and “Is the old owner involved?” gets a no.</li>
+			<li><strong>“That doesn't matter to the story.”</strong> The story doesn't say, and it makes no difference to the explanation.</li>
+			<li>Questions that can't be answered with yes or no (“Why did he leave?”) get no answer.</li>
+			<li>A question costs a point, just like a guess. A question that already describes a hidden part (“Was someone hiding under the bed?”) uncovers it.</li>
 		</ul>
 
 		<h2>Good guesses</h2>
 		<ul>
 			<li>Be specific. “Something bad happened” reveals nothing; “the lift was broken” might.</li>
+			<li>Use questions to test an idea, then turn what you learn into a theory.</li>
 			<li>Guess causes, motives and consequences, not just objects.</li>
 			<li>You can't change the rules by asking nicely. The referee only judges what happened in the story.</li>
 		</ul>

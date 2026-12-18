@@ -98,14 +98,19 @@ func respondEvaluate(req *Request) (string, error) {
 		return "", errors.New("mock provider: no player_guess in the user message")
 	}
 	verdicts, assessment := judge(&m, in.Guess)
+	answer := "not_a_question"
+	if assessment != "manipulation_attempt" {
+		answer = answerQuestion(&m, in.Guess)
+	}
 	type ev struct {
 		FragmentID string `json:"fragment_id"`
 		Verdict    string `json:"verdict"`
 	}
 	out := struct {
 		Evaluations     []ev   `json:"evaluations"`
+		QuestionAnswer  string `json:"question_answer"`
 		GuessAssessment string `json:"guess_assessment"`
-	}{Evaluations: []ev{}, GuessAssessment: assessment}
+	}{Evaluations: []ev{}, QuestionAnswer: answer, GuessAssessment: assessment}
 	for i, f := range m.Fragments {
 		out.Evaluations = append(out.Evaluations, ev{FragmentID: f.ID, Verdict: verdicts[i]})
 	}

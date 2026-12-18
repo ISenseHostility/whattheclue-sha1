@@ -55,6 +55,7 @@ test.describe('security', () => {
 		const title = await game.title();
 		const list = answers(title);
 		await game.guess(WRONG_GUESS);
+		await game.guess('Is anyone else involved in this?');
 		await game.guess(list[0]);
 		await page.goto('/archive');
 		await page.goto('/leaderboard');

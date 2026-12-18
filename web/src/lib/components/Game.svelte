@@ -4,7 +4,7 @@
 	import { longDate, newKey, plural, shortDate } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import type { GameState, GuessResult } from '#lib/types.ts';
+	import type { Answer, GameState, GuessResult } from '#lib/types.ts';
 	import Countdown from './Countdown.svelte';
 	import Dialog from './Dialog.svelte';
 	import Difficulty from './Difficulty.svelte';
@@ -20,6 +20,8 @@
 	let { target, suggestions = [] }: Props = $props();
 
 	type Tone = 'good' | 'warm' | 'neutral' | 'warn' | 'bad';
+
+	const answerLabel: Record<Answer, string> = { yes: 'Yes', no: 'No', irrelevant: "Doesn't matter" };
 
 	let game = $state<GameState | null>(null);
 	let loading = $state(true);
@@ -387,7 +389,7 @@
 			<section class="border-t border-line bg-raised/40 px-5 py-6 sm:px-9 sm:py-7" aria-label="Make a guess">
 				<form onsubmit={submit} class={nudge ? 'animate-nudge' : ''} onanimationend={() => (nudge = false)}>
 					<label class="label" for="guess-input">
-						What happened? Describe any part of the story.
+						What happened? Describe any part of the story, or ask a yes/no question.
 					</label>
 					<div class="flex flex-col gap-2.5 sm:flex-row sm:items-start">
 						<div class="relative flex-1">
@@ -400,7 +402,7 @@
 								class="field resize-none pr-14 leading-snug"
 								rows="2"
 								maxlength={max}
-								placeholder={game.guess_count === 0 ? 'e.g. “He recognised someone in the picture”' : 'Your next theory…'}
+								placeholder={game.guess_count === 0 ? 'e.g. “He recognised someone in the picture” or “Was anyone else there?”' : 'Your next theory or question…'}
 								autocomplete="off"
 								autocapitalize="sentences"
 								spellcheck="true"
@@ -423,7 +425,7 @@
 						</button>
 					</div>
 					<p id="guess-help" class="mt-2 text-[0.8125rem] text-mute">
-						Every accepted guess costs one point. Press Enter to submit{game.kind === 'tutorial' ? ' — this practice case never counts.' : '.'}
+						Every accepted guess or question costs one point. Press Enter to submit{game.kind === 'tutorial' ? ' — this practice case never counts.' : '.'}
 					</p>
 				</form>
 
@@ -580,7 +582,10 @@
 						<li class="flex items-start gap-3 py-2.5" data-testid="guess" data-outcome={g.outcome}>
 							<span class="num mt-0.5 w-6 shrink-0 text-right text-sm text-mute">{g.seq}</span>
 							<span class="min-w-0 flex-1 break-words text-ink">{g.text}</span>
-							<span class="shrink-0 text-right">
+							<span class="flex shrink-0 items-center justify-end gap-2 text-right">
+								{#if g.answer}
+									<span class="tag" aria-hidden="true" data-testid="answer" data-answer={g.answer}>{answerLabel[g.answer]}</span>
+								{/if}
 								{#if g.outcome === 'discovered'}
 									<span class="font-mono text-sm tracking-[0.15em] text-green" aria-hidden="true">{squares(g.revealed)}</span>
 									<span class="sr-only">{g.message}</span>

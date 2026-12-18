@@ -100,7 +100,8 @@ abandoned attempts are not ranked.
 
 - One request per new guess to the evaluation model (`claude-haiku-5-5`,
   medium effort by default) with adaptive thinking and a JSON Schema
-  structured output: a verdict per fragment (`identified`, `partial`, `none`).
+  structured output: a verdict per fragment (`identified`, `partial`, `none`)
+  and, when the guess is a yes/no question, its answer.
 - The system prompt holds the fixed judging rules, then the mystery with all
   fragments, required facts and criteria. Both blocks are marked for prompt
   caching. The player's guess is the only thing in the user turn, wrapped and
@@ -122,6 +123,16 @@ abandoned attempts are not ranked.
   guess uncovers something. The marker does not say which part it is close to,
   and a one-word guess is never warm. Precedence: discovered, warm, already,
   none.
+- **Yes/no questions.** A player can ask a question instead of stating a
+  theory ("Is there a train?"). The referee returns `question_answer` with
+  every verdict: `yes`, `no`, `irrelevant` (the story leaves it open and it
+  does not matter) or `not_a_question`. The answer is stored on the guess
+  (`guesses.answer`, NULL for statements) and shown before the outcome
+  ("No. No new discoveries."). A question is judged for fragments like any
+  other guess, so it costs one point and can be warm or uncover a part. A
+  manipulation attempt or a one-word question never gets an answer. Like the
+  verdicts, the answer depends only on the mystery and the text, so it is
+  cached with them.
 
 ## Writing mysteries (`internal/generator`, `internal/scheduler`)
 

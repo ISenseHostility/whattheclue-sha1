@@ -43,8 +43,9 @@ func referee(h *testapp.Harness, pairs ...string) {
 	}
 	out := struct {
 		Evaluations []ev   `json:"evaluations"`
+		Answer      string `json:"question_answer"`
 		Assessment  string `json:"guess_assessment"`
-	}{Assessment: "specific"}
+	}{Answer: "not_a_question", Assessment: "specific"}
 	for i := 0; i+1 < len(pairs); i += 2 {
 		out.Evaluations = append(out.Evaluations, ev{pairs[i], pairs[i+1]})
 	}
@@ -192,9 +193,67 @@ func TestMessages(t *testing.T) {
 		{store.OutcomeWarm, 0, "Warm — you're onto something. Be more specific."},
 	}
 	for _, c := range cases {
-		if got := game.Message(c.outcome, c.revealed); got != c.want {
+		if got := game.Message(c.outcome, c.revealed, ""); got != c.want {
 			t.Errorf("Message(%s, %d) = %q, want %q", c.outcome, c.revealed, got, c.want)
 		}
+	}
+	answers := []struct {
+		outcome  string
+		revealed int
+		answer   string
+		want     string
+	}{
+		{store.OutcomeNone, 0, "yes", "Yes. No new discoveries."},
+		{store.OutcomeNone, 0, "no", "No. No new discoveries."},
+		{store.OutcomeNone, 0, "irrelevant", "That doesn't matter to the story. No new discoveries."},
+		{store.OutcomeDiscovered, 1, "yes", "Yes. You uncovered part of the story."},
+		{store.OutcomeWarm, 0, "yes", "Yes. Warm — you're onto something. Be more specific."},
+	}
+	for _, c := range answers {
+		if got := game.Message(c.outcome, c.revealed, c.answer); got != c.want {
+			t.Errorf("Message(%s, %d, %s) = %q, want %q", c.outcome, c.revealed, c.answer, got, c.want)
+		}
+	}
+}
+
+func TestYesNoQuestions(t *testing.T) {
+	h := start(t)
+	a := h.Guest()
+	tut := game.Target{Tutorial: true}
+
+	// Through the mock's own judgement. A question is a guess like any other:
+	// it costs one point and can be warm or uncover a part as well.
+	steps := []struct {
+		text   string
+		answer string
+	}{
+		{"Is there someone in the room?", "yes"},
+		{"Is his wife hiding in the room?", "no"},
+		{"Is it raining outside?", "irrelevant"},
+		{"He saw something odd in the photo", ""},
+		{"Why did he flee?", ""},
+	}
+	for i, s := range steps {
+		res := guess(t, h, a, tut, s.text)
+		if res.Guess.Answer != s.answer || res.State.GuessCount != i+1 {
+			t.Errorf("%q: answer %q (count %d), want %q", s.text, res.Guess.Answer, res.State.GuessCount, s.answer)
+		}
+	}
+	// A question that also states a part of the story uncovers it.
+	hit := guess(t, h, a, tut, "Was a person hiding under his bed?")
+	if hit.Guess.Answer != "yes" || hit.Guess.Outcome != store.OutcomeDiscovered || hit.Guess.Message != "Yes. You uncovered part of the story." {
+		t.Errorf("question that uncovers = %+v", hit.Guess)
+	}
+	// Answers and their messages survive a reload of the game.
+	st := h.State(a, tut)
+	if st.Guesses[0].Answer != "yes" || st.Guesses[0].Message != "Yes. No new discoveries." || st.Guesses[1].Answer != "no" || st.Guesses[3].Answer != "" {
+		t.Errorf("stored guesses = %+v", st.Guesses)
+	}
+
+	// A one-word question never gets an answer: single keywords must not be a
+	// way to probe the hidden story.
+	if res := guess(t, h, a, tut, "hand?"); res.Guess.Answer != "" {
+		t.Errorf("one-word question answered %q", res.Guess.Answer)
 	}
 }
 

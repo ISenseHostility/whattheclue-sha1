@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -51,6 +53,7 @@ type guessResult struct {
 		Seq      int    `json:"seq"`
 		Outcome  string `json:"outcome"`
 		Revealed int    `json:"revealed"`
+		Answer   string `json:"answer"`
 		Message  string `json:"message"`
 	} `json:"guess"`
 	Replayed bool      `json:"replayed"`
@@ -308,6 +311,23 @@ func TestGameAPIHidesTheSolution(t *testing.T) {
 
 	// A wrong guess reveals nothing; a right one reveals exactly its fragment(s).
 	check("miss", c.Guess("today", "the mayor was secretly a penguin", testapp.Key()).Body, nil)
+
+	// A yes/no question gets a one-word answer and nothing else about the story.
+	q := c.Guess("today", "Is anyone else involved in this?", testapp.Key())
+	check("question", q.Body, nil)
+	var raw struct {
+		Guess map[string]any `json:"guess"`
+	}
+	q.JSON(t, &raw)
+	switch raw.Guess["answer"] {
+	case "yes", "no", "irrelevant":
+	default:
+		t.Errorf("question answer = %v", raw.Guess["answer"])
+	}
+	keys := slices.Sorted(maps.Keys(raw.Guess))
+	if want := []string{"answer", "message", "outcome", "revealed", "seq", "text"}; !slices.Equal(keys, want) {
+		t.Errorf("guess fields = %v, want %v", keys, want)
+	}
 	hit := c.Guess("today", h.Answers(st.Title)[0], testapp.Key())
 	var gr guessResult
 	hit.JSON(t, &gr)

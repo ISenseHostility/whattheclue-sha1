@@ -6,7 +6,9 @@ WhatTheClue is a daily lateral-thinking mystery game for the browser. Every day
 all players get the same short, strange story and one question. The explanation
 is hidden, split into three to six redacted parts. Players type what they think
 happened in their own words; an AI referee decides which parts of the solution
-the guess has really identified and uncovers them. Every guess costs a point.
+the guess has really identified and uncovers them. Players can also ask yes/no
+questions ("Is there a train?") and the referee answers yes, no or "doesn't
+matter". Every guess or question costs a point.
 Solve the mystery in as few guesses as possible.
 
 | | | |

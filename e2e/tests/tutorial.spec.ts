@@ -26,6 +26,40 @@ test.describe('how to play', () => {
 		await expect(row.locator('.sr-only')).toHaveText("Warm — you're onto something. Be more specific.");
 	});
 
+	test('a yes/no question gets an answer and costs a point', async ({ page }) => {
+		await page.goto('/how-to-play');
+		const game = new GamePage(page);
+		await expect(game.game).toBeVisible();
+		await expect(game.input).toHaveAttribute('placeholder', /Was anyone else there\?/);
+
+		await game.guess('Is his wife hiding in the room?');
+		await expect(game.feedback).toContainText('No.');
+		await game.guess('Is it raining outside?');
+		await expect(game.feedback).toContainText("That doesn't matter to the story. No new discoveries.");
+		await game.guess('Why did he leave?');
+		await expect(game.feedback).toContainText('No new discoveries.');
+		await expect(game.feedback).not.toContainText('Yes.');
+		await expect(game.count).toHaveText('3');
+
+		const rows = page.getByTestId('guess');
+		await expect(rows.nth(2).getByTestId('answer')).toHaveText('No');
+		await expect(rows.nth(1).getByTestId('answer')).toHaveText("Doesn't matter");
+		await expect(rows.nth(0).getByTestId('answer')).toHaveCount(0);
+
+		// A question that describes a hidden part answers yes and uncovers it.
+		await game.guess('Was someone hiding under his bed?');
+		await expect(game.feedback).toContainText('Yes. You uncovered part of the story.');
+		await expect(game.discovered()).toHaveCount(1);
+		const row = rows.first();
+		await expect(row).toHaveAttribute('data-outcome', 'discovered');
+		await expect(row.getByTestId('answer')).toHaveText('Yes');
+		await expect(row.locator('.sr-only')).toHaveText('Yes. You uncovered part of the story.');
+
+		// Answers are still there after a reload.
+		await page.reload();
+		await expect(page.getByTestId('guess').first().getByTestId('answer')).toHaveText('Yes');
+	});
+
 	test('the practice case can be solved with the suggested guesses and replayed', async ({ page }) => {
 		await page.goto('/how-to-play');
 		const game = new GamePage(page);

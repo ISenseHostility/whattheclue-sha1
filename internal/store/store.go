@@ -187,11 +187,14 @@ const (
 
 // Guess is one accepted (charged) guess.
 type Guess struct {
-	ID        string
-	Seq       int
-	Body      string
-	Outcome   string
-	Revealed  int
+	ID       string
+	Seq      int
+	Body     string
+	Outcome  string
+	Revealed int
+	// Answer is the referee's answer when the guess is a yes/no question
+	// ("yes", "no" or "irrelevant"), and empty otherwise.
+	Answer    string
 	CreatedAt time.Time
 }
 

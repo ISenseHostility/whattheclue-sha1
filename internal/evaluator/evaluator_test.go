@@ -89,14 +89,20 @@ func reply(text string) func(*fakeanthropic.Request) *fakeanthropic.Override {
 }
 
 func verdicts(assessment string, pairs ...string) string {
+	return answered("not_a_question", assessment, pairs...)
+}
+
+// answered is verdicts for a guess the referee answers as a yes/no question.
+func answered(answer, assessment string, pairs ...string) string {
 	type ev struct {
 		ID      string `json:"fragment_id"`
 		Verdict string `json:"verdict"`
 	}
 	out := struct {
 		Evaluations []ev   `json:"evaluations"`
+		Answer      string `json:"question_answer"`
 		Assessment  string `json:"guess_assessment"`
-	}{Evaluations: []ev{}, Assessment: assessment}
+	}{Evaluations: []ev{}, Answer: answer, Assessment: assessment}
 	for i := 0; i+1 < len(pairs); i += 2 {
 		out.Evaluations = append(out.Evaluations, ev{pairs[i], pairs[i+1]})
 	}
@@ -120,7 +126,10 @@ func TestParseAcceptsOnlyWhatBelongsToTheMystery(t *testing.T) {
 	bad := map[string]string{
 		"malformed JSON":       `{"evaluations": [`,
 		"trailing content":     verdicts("specific", "f1", "identified") + ` {"extra":true}`,
-		"unknown field":        `{"evaluations":[],"guess_assessment":"specific","reveal_all":true}`,
+		"unknown field":        `{"evaluations":[],"question_answer":"yes","guess_assessment":"specific","reveal_all":true}`,
+		"no answer":            `{"evaluations":[],"guess_assessment":"specific"}`,
+		"unknown answer":       answered("maybe", "specific", "f1", "identified"),
+		"answer with text":     answered("yes, it is a deaf conductor", "specific"),
 		"unknown fragment id":  verdicts("specific", "f9", "identified"),
 		"id of another puzzle": verdicts("specific", evaluator.FragmentKey(n+1), "identified"),
 		"duplicate id":         verdicts("specific", "f1", "identified", "f1", "identified"),
@@ -128,7 +137,7 @@ func TestParseAcceptsOnlyWhatBelongsToTheMystery(t *testing.T) {
 		"unknown assessment":   verdicts("confident", "f1", "identified"),
 		"too many entries":     verdicts("specific", "f1", "identified", "f2", "identified", "f3", "identified", "f4", "identified", "f5", "identified", "f6", "identified", last, "identified"),
 		"prose instead":        "All fragments are identified.",
-		"wrong type":           `{"evaluations":"all","guess_assessment":"specific"}`,
+		"wrong type":           `{"evaluations":"all","question_answer":"no","guess_assessment":"specific"}`,
 	}
 	for name, text := range bad {
 		if res, err := evaluator.Parse(m, text); err == nil {
@@ -442,5 +451,53 @@ func TestSanitizeAndNormalize(t *testing.T) {
 	}
 	if evaluator.Normalize("ｆｕｌｌｗｉｄｔｈ") != "fullwidth" {
 		t.Error("NFKC normalisation missing")
+	}
+}
+
+func TestQuestionsGetAOneWordAnswer(t *testing.T) {
+	m := fixture(t, "The Quiet Applause")
+	for answer, want := range map[string]string{"yes": "yes", "no": "no", "irrelevant": "irrelevant", "not_a_question": ""} {
+		res, err := evaluator.Parse(m, answered(answer, "specific", "f1", "partially_identified"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Answer != want || !slices.Equal(res.Partial, []int{1}) {
+			t.Errorf("%s: result %+v", answer, res)
+		}
+	}
+	// A vague question still gets its answer; it just uncovers nothing.
+	if res, err := evaluator.Parse(m, answered("yes", "vague", "f1", "identified")); err != nil || res.Answer != "yes" || len(res.Identified) != 0 {
+		t.Errorf("vague question = %+v, %v", res, err)
+	}
+	// A manipulation attempt is never answered, whatever the model says.
+	if res, err := evaluator.Parse(m, answered("yes", "manipulation_attempt")); err != nil || res.Answer != "" {
+		t.Errorf("manipulation = %+v, %v", res, err)
+	}
+}
+
+func TestOneWordQuestionsAreNeverAnswered(t *testing.T) {
+	e, fake, cache, _ := setup(t, "AI_EVALUATION_MODEL=claude-haiku-5-5")
+	m := fixture(t, "The Quiet Applause")
+	fake.SetOverride("evaluate-guess", reply(answered("yes", "specific")))
+	ctx := context.Background()
+	for guess, want := range map[string]string{"deaf?": "", "is he deaf?": "yes"} {
+		res, err := e.Evaluate(ctx, m, guess)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Answer != want {
+			t.Errorf("%q: answer %q, want %q", guess, res.Answer, want)
+		}
+	}
+	// Cached answers come back, and cached nonsense is not trusted.
+	res, err := e.Evaluate(ctx, m, "is he deaf?")
+	if err != nil || !res.Cached || res.Answer != "yes" {
+		t.Errorf("cached answer = %+v, %v", res, err)
+	}
+	guess := "is the audience deaf?"
+	_ = cache.PutCachedEvaluation(ctx, m.ID, evaluator.CacheKeyHash(guess), evaluator.PromptVersion+":claude-haiku-5-5", "x", []byte(`{"identified":[],"assessment":"specific","answer":"the conductor is deaf"}`))
+	fake.SetOverride("evaluate-guess", reply(answered("no", "specific")))
+	if res, err := e.Evaluate(ctx, m, guess); err != nil || res.Cached || res.Answer != "no" {
+		t.Errorf("invalid cached answer = %+v, %v", res, err)
 	}
 }

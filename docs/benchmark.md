@@ -39,6 +39,11 @@ puzzling event puts it forward as the cause ("a big pump next door switches on
 at 9:40"), and that naming only the time or "someone does something then"
 still counts for nothing.
 
+Referee prompt `eval-v5` added the answer to yes/no questions
+(`question_answer`). The fragment verdicts it is asked for are unchanged, and
+the mock numbers below are the same as under `eval-v4`. The benchmark does
+not score the answers yet: the dataset has no answer labels.
+
 ## Metrics
 
 - **Exact match:** the set of uncovered fragments equals the label.

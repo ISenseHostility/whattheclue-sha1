@@ -33,11 +33,15 @@ export interface FragmentView {
 
 export type Outcome = 'discovered' | 'warm' | 'already' | 'none';
 
+/** The referee's answer when a guess is a yes/no question. */
+export type Answer = 'yes' | 'no' | 'irrelevant';
+
 export interface GuessView {
 	seq: number;
 	text: string;
 	outcome: Outcome;
 	revealed: number;
+	answer?: Answer;
 	message: string;
 }
 
