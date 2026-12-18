@@ -65,6 +65,26 @@ from `question_answer` to `answer`, and `not_a_question` to `no_answer`, which
 is left for open questions ("why did he leave?") and text that says nothing
 about the story. Fragment verdicts are unchanged.
 
+### Yes/no answer set
+
+`internal/bench/answers.json` checks the one-word answers (`yes`, `no`,
+`irrelevant`, or none) rather than the fragment verdicts: 36 guesses on the
+seed mystery "The Quiet Applause", most of them typed by a player on staging,
+grouped by what they probe (false premises, side details, feelings, the same
+question in other words, statements, statements ending in a question mark,
+questions about the puzzle itself, open questions). It is a regression set,
+**not** held out: the referee prompt was changed after these guesses were
+answered wrongly, so a good score here does not show that the answers
+generalise. Run it with `--set answers`:
+
+```bash
+AI_PROVIDER=anthropic ANTHROPIC_API_KEY=sk-ant-… \
+  ./bin/whattheclue bench --set answers --models claude-haiku-5-5:medium,claude-haiku-5-5:high,claude-sonnet-5-5:medium
+```
+
+Every case in either set can carry an `answer` label; the report then adds a
+"Yes/no answers" column and lists the wrong answers.
+
 ## Metrics
 
 - **Exact match:** the set of uncovered fragments equals the label.
