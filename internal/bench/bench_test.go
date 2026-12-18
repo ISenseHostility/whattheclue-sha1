@@ -59,6 +59,31 @@ func TestDatasetIsWellFormedAndHeldOut(t *testing.T) {
 	if positives < 30 || negatives < 30 {
 		t.Errorf("dataset is unbalanced: %d positive, %d negative cases", positives, negatives)
 	}
+	// Yes/no answers are labelled on the held-out set too, so that prompt
+	// changes tuned on the answer set can be checked on unseen mysteries.
+	answers := map[string]int{}
+	labelled := 0
+	for _, m := range d.Mysteries {
+		for _, c := range m.Cases {
+			if c.Answer != "" {
+				labelled++
+				answers[c.Answer]++
+			}
+		}
+	}
+	if labelled < total*9/10 {
+		t.Errorf("only %d of %d cases have an answer label", labelled, total)
+	}
+	for _, want := range []string{"yes", "no", "irrelevant", AnswerNone} {
+		if answers[want] < 5 {
+			t.Errorf("%d held-out cases expect %q", answers[want], want)
+		}
+	}
+	for _, want := range []string{"side_detail", "false_premise", "meta", "open_question"} {
+		if categories[want] < len(d.Mysteries) {
+			t.Errorf("category %q has %d cases, want one per mystery", want, categories[want])
+		}
+	}
 }
 
 func TestParseRejectsBadDatasets(t *testing.T) {
@@ -176,7 +201,84 @@ func TestAnswerSetIsScored(t *testing.T) {
 	if r.Errors != 0 || r.Answers != r.Cases || r.AnswersRight+len(r.AnswerMisses) != r.Answers {
 		t.Fatalf("answers %d right of %d, %d misses, %d cases, %d errors", r.AnswersRight, r.Answers, len(r.AnswerMisses), r.Cases, r.Errors)
 	}
+	if r.AnswersMisleading+r.AnswersMissing != len(r.AnswerMisses) {
+		t.Errorf("%d misleading + %d missing != %d wrong answers", r.AnswersMisleading, r.AnswersMissing, len(r.AnswerMisses))
+	}
+	for _, m := range r.AnswerMisses {
+		if (m.Got == AnswerNone) != (m.Kind == AnswerMissing) {
+			t.Errorf("%q: got %s but classified %s", m.Guess, m.Got, m.Kind)
+		}
+	}
 	if md := Markdown([]*Report{r}, d); !strings.Contains(md, "Yes/no answers") {
 		t.Error("the markdown report has no answer column")
+	}
+
+	// A second run on the same recorder counts only its own usage (its cost
+	// differs: it reads the prompt cache the first run wrote).
+	r2 := Run(context.Background(), cfg, client, rec, d, cfg.Evaluation, 4, testutil.Logger())
+	if r2.InputTok != r.InputTok || r2.OutputTok != r.OutputTok {
+		t.Errorf("second run counted %d/%d tokens, first run %d/%d", r2.InputTok, r2.OutputTok, r.InputTok, r.OutputTok)
+	}
+}
+
+func TestAlternativeAnswers(t *testing.T) {
+	c := Case{Answer: "no", AlsoAccept: []string{"irrelevant"}}
+	if !c.Accepts("no") || !c.Accepts("irrelevant") || c.Accepts("yes") || c.Accepts(AnswerNone) {
+		t.Error("Accepts is wrong")
+	}
+	if got := c.expectedAnswer(); got != "no or irrelevant" {
+		t.Errorf("expectedAnswer = %q", got)
+	}
+	frags := `[{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"},{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"},{"body":"b","required_facts":["f"],"optional_facts":[],"criteria":"c"}]`
+	dataset := func(cs string) []byte {
+		return []byte(`{"version":1,"mysteries":[{"id":"x","title":"t","story":"s","question":"q?","fragments":` + frags + `,"cases":[` + cs + `]}]}`)
+	}
+	if _, err := Parse(dataset(`{"guess":"g","expect":[],"category":"c","answer":"no","also_accept":["irrelevant"]}`)); err != nil {
+		t.Errorf("a valid alternative was rejected: %v", err)
+	}
+	for name, cs := range map[string]string{
+		"no main answer": `{"guess":"g","expect":[],"category":"c","also_accept":["no"]}`,
+		"unknown label":  `{"guess":"g","expect":[],"category":"c","answer":"no","also_accept":["maybe"]}`,
+		"same as answer": `{"guess":"g","expect":[],"category":"c","answer":"no","also_accept":["no"]}`,
+		"duplicate":      `{"guess":"g","expect":[],"category":"c","answer":"no","also_accept":["irrelevant","irrelevant"]}`,
+	} {
+		if _, err := Parse(dataset(cs)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestMarkdownSummarisesRepeatedRuns(t *testing.T) {
+	d := &Dataset{Version: 1, Mysteries: []Mystery{{Cases: make([]Case, 2)}}}
+	run := func(n, right int, misses ...AnswerMiss) *Report {
+		r := &Report{Model: "m", Effort: "medium", Provider: "mock", Run: n, Cases: 2, Exact: 2, Answers: 2, AnswersRight: right,
+			ByCategory: map[string]Counts{"question": {}}, ExactByCat: map[string][2]int{"question": {2, 2}}, AnswerMisses: misses}
+		for _, m := range misses {
+			if m.Kind == AnswerMissing {
+				r.AnswersMissing++
+			} else {
+				r.AnswersMisleading++
+			}
+		}
+		return r
+	}
+	wrong := AnswerMiss{Mystery: "M", Category: "question", Guess: "Is it a train", Expected: "yes", Got: "irrelevant", Kind: AnswerMisleading}
+	missing := AnswerMiss{Mystery: "M", Category: "question", Guess: "Is it a train", Expected: "yes", Got: AnswerNone, Kind: AnswerMissing}
+	md := Markdown([]*Report{run(1, 1, wrong), run(2, 2), run(3, 1, missing)}, d)
+	for _, want := range []string{
+		"| Run |", "### Across runs", "| m | medium | 3 | 2.0/2 |", "1.3 (1–2)/2",
+		"### m (medium effort, mock provider, 3 runs)", "| question | 6/6 | 0 | 0 |",
+		`"Is it a train" — expected yes, got irrelevant (1 of 3 runs)`, `"Is it a train" — expected yes, got none (1 of 3 runs)`,
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("report lacks %q:\n%s", want, md)
+		}
+	}
+	single := Markdown([]*Report{run(1, 1, wrong)}, d)
+	if strings.Contains(single, "Across runs") || strings.Contains(single, "| Run |") {
+		t.Errorf("a single run is reported as repeated:\n%s", single)
+	}
+	if !strings.Contains(single, `"Is it a train" — expected yes, got irrelevant`+"\n") {
+		t.Errorf("single-run line changed:\n%s", single)
 	}
 }

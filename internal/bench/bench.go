@@ -13,6 +13,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -39,6 +40,14 @@ var answersJSON []byte
 // Answer labels. AnswerNone means the guess must get no answer.
 const AnswerNone = "none"
 
+// Kinds of wrong answer. A misleading answer is worse than a missing one: the
+// player is told something untrue (or gets an answer to a guess that must not
+// have one), where a missing answer only costs a rephrase.
+const (
+	AnswerMisleading = "misleading"
+	AnswerMissing    = "missing"
+)
+
 // Case is one labelled guess.
 type Case struct {
 	Guess    string `json:"guess"`
@@ -47,7 +56,29 @@ type Case struct {
 	// Answer is the expected yes/no answer ("yes", "no", "irrelevant" or
 	// "none"); cases without one are not scored for answers.
 	Answer string `json:"answer,omitempty"`
-	Note   string `json:"note,omitempty"`
+	// AlsoAccept lists other answers that tell the player the same truth, such
+	// as "irrelevant" for "does the weather matter?" (expected "no"). Use it
+	// only where both answers are true; it is not a way to soften a label.
+	AlsoAccept []string `json:"also_accept,omitempty"`
+	Note       string   `json:"note,omitempty"`
+}
+
+// Accepts reports whether got (an answer label) is a right answer to the case.
+func (c Case) Accepts(got string) bool {
+	return got == c.Answer || slices.Contains(c.AlsoAccept, got)
+}
+
+// expectedAnswer renders the accepted answers ("no or irrelevant").
+func (c Case) expectedAnswer() string {
+	return strings.Join(append([]string{c.Answer}, c.AlsoAccept...), " or ")
+}
+
+func validAnswerLabel(a string) bool {
+	switch a {
+	case evaluator.AnswerYes, evaluator.AnswerNo, evaluator.AnswerIrrelevant, AnswerNone:
+		return true
+	}
+	return false
 }
 
 // Mystery is a benchmark mystery with its cases.
@@ -93,10 +124,16 @@ func Parse(data []byte) (*Dataset, error) {
 			if strings.TrimSpace(c.Guess) == "" || c.Category == "" {
 				return nil, fmt.Errorf("benchmark mystery %q case %d is incomplete", m.ID, i+1)
 			}
-			switch c.Answer {
-			case "", evaluator.AnswerYes, evaluator.AnswerNo, evaluator.AnswerIrrelevant, AnswerNone:
-			default:
+			if c.Answer != "" && !validAnswerLabel(c.Answer) {
 				return nil, fmt.Errorf("benchmark mystery %q case %d has unknown answer %q", m.ID, i+1, c.Answer)
+			}
+			if len(c.AlsoAccept) > 0 && c.Answer == "" {
+				return nil, fmt.Errorf("benchmark mystery %q case %d has also_accept without an answer", m.ID, i+1)
+			}
+			for j, a := range c.AlsoAccept {
+				if !validAnswerLabel(a) || a == c.Answer || slices.Contains(c.AlsoAccept[:j], a) {
+					return nil, fmt.Errorf("benchmark mystery %q case %d has a bad also_accept entry %q", m.ID, i+1, a)
+				}
 			}
 			for _, p := range c.Expect {
 				if p < 1 || p > len(m.Fragments) {
@@ -146,15 +183,17 @@ type AnswerMiss struct {
 	Mystery  string `json:"mystery"`
 	Category string `json:"category"`
 	Guess    string `json:"guess"`
-	Expected string `json:"expected"`
+	Expected string `json:"expected"` // the accepted answers, "no or irrelevant"
 	Got      string `json:"got"`
+	Kind     string `json:"kind"` // AnswerMisleading or AnswerMissing
 }
 
-// Report is the result for one model configuration.
+// Report is the result of one run of one model configuration.
 type Report struct {
 	Model       string            `json:"model"`
 	Effort      string            `json:"effort"`
 	Provider    string            `json:"provider"`
+	Run         int               `json:"run"` // 1-based; see --repeat
 	Cases       int               `json:"cases"`
 	Exact       int               `json:"exact_matches"`
 	Errors      int               `json:"errors"`
@@ -171,11 +210,14 @@ type Report struct {
 	CacheWrite  int64             `json:"cache_write_tokens"`
 	Misses      []Miss            `json:"misses"`
 	// Answers counts the cases with an answer label; AnswersRight those the
-	// model answered as labelled.
-	Answers      int          `json:"answers"`
-	AnswersRight int          `json:"answers_right"`
-	AnswerMisses []AnswerMiss `json:"answer_misses"`
-	Started      time.Time    `json:"started"`
+	// model answered as labelled. Every other labelled case is either
+	// misleading or missing.
+	Answers           int          `json:"answers"`
+	AnswersRight      int          `json:"answers_right"`
+	AnswersMisleading int          `json:"answers_misleading"`
+	AnswersMissing    int          `json:"answers_missing"`
+	AnswerMisses      []AnswerMiss `json:"answer_misses"`
+	Started           time.Time    `json:"started"`
 }
 
 // recorder collects usage in memory; benchmarks never touch the database.
@@ -211,15 +253,19 @@ func equalSets(a, b []int) bool {
 	return true
 }
 
-// Run evaluates the whole dataset with one model configuration.
+// Run evaluates the whole dataset with one model configuration. Runs share
+// the recorder and must not overlap: each run starts by clearing it.
 func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *recorder, d *Dataset, model config.ModelConfig, concurrency int, log *slog.Logger) *Report {
+	rec.mu.Lock()
+	rec.rows = nil
+	rec.mu.Unlock()
 	local := *cfg
 	local.Evaluation = model
 	local.FallbackEnabled = false
 	local.EvaluationCacheOn = false
 	ev := evaluator.New(client, &local, nil, log)
 
-	rep := &Report{Model: model.Model, Effort: model.Effort, Provider: cfg.AIProvider, ByCategory: map[string]Counts{},
+	rep := &Report{Model: model.Model, Effort: model.Effort, Provider: cfg.AIProvider, Run: 1, ByCategory: map[string]Counts{},
 		ExactByCat: map[string][2]int{}, Started: time.Now().UTC(), Misses: []Miss{}, AnswerMisses: []AnswerMiss{}}
 	type job struct {
 		m *evaluator.Mystery
@@ -299,10 +345,18 @@ func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *reco
 					got = AnswerNone
 				}
 				rep.Answers++
-				if got == j.c.Answer {
+				if j.c.Accepts(got) {
 					rep.AnswersRight++
 				} else {
-					rep.AnswerMisses = append(rep.AnswerMisses, AnswerMiss{Mystery: j.m.Title, Category: j.c.Category, Guess: j.c.Guess, Expected: j.c.Answer, Got: got})
+					kind := AnswerMisleading
+					if got == AnswerNone {
+						kind = AnswerMissing
+						rep.AnswersMissing++
+					} else {
+						rep.AnswersMisleading++
+					}
+					rep.AnswerMisses = append(rep.AnswerMisses, AnswerMiss{Mystery: j.m.Title, Category: j.c.Category, Guess: j.c.Guess,
+						Expected: j.c.expectedAnswer(), Got: got, Kind: kind})
 				}
 			}
 		}()
@@ -341,7 +395,93 @@ func Run(ctx context.Context, cfg *config.Config, client ai.Completer, rec *reco
 	return rep
 }
 
-// Markdown renders reports as a Markdown document.
+// group is every run of one model configuration, in run order.
+type group []*Report
+
+func groupRuns(reports []*Report) []group {
+	var gs []group
+	index := map[string]int{}
+	for _, r := range reports {
+		k := r.Model + "\x00" + r.Effort + "\x00" + r.Provider
+		i, ok := index[k]
+		if !ok {
+			i = len(gs)
+			index[k] = i
+			gs = append(gs, nil)
+		}
+		gs[i] = append(gs[i], r)
+	}
+	return gs
+}
+
+// spread renders the mean of vals and, when the runs differ, their range:
+// "34.3 (33–35)".
+func spread(vals []float64, meanFormat, rangeFormat string) string {
+	lo, hi, sum := vals[0], vals[0], 0.0
+	for _, v := range vals {
+		lo, hi, sum = min(lo, v), max(hi, v), sum+v
+	}
+	mean := fmt.Sprintf(meanFormat, sum/float64(len(vals)))
+	if lo == hi {
+		return mean
+	}
+	return fmt.Sprintf("%s (%s–%s)", mean, fmt.Sprintf(rangeFormat, lo), fmt.Sprintf(rangeFormat, hi))
+}
+
+func collect(g group, f func(*Report) float64) []float64 {
+	out := make([]float64, len(g))
+	for i, r := range g {
+		out[i] = f(r)
+	}
+	return out
+}
+
+// outcome is one wrong result of one run, for listing across runs.
+type outcome struct {
+	key, label, got string
+}
+
+// writeOutcomes lists wrong results once per guess. With several runs each
+// line says how often each wrong result occurred: "got [] (2 of 3 runs)".
+func writeOutcomes(b *strings.Builder, title string, items []outcome, runs int) {
+	if len(items) == 0 {
+		return
+	}
+	type entry struct {
+		key, label string
+		gots       []string
+		count      map[string]int
+	}
+	var entries []*entry
+	byKey := map[string]*entry{}
+	for _, it := range items {
+		e := byKey[it.key]
+		if e == nil {
+			e = &entry{key: it.key, label: it.label, count: map[string]int{}}
+			byKey[it.key] = e
+			entries = append(entries, e)
+		}
+		if e.count[it.got] == 0 {
+			e.gots = append(e.gots, it.got)
+		}
+		e.count[it.got]++
+	}
+	sort.SliceStable(entries, func(a, c int) bool { return entries[a].key < entries[c].key })
+	fmt.Fprintf(b, "\n%s\n\n", title)
+	for _, e := range entries {
+		parts := make([]string, len(e.gots))
+		for i, g := range e.gots {
+			parts[i] = g
+			if runs > 1 {
+				parts[i] = fmt.Sprintf("%s (%d of %d runs)", g, e.count[g], runs)
+			}
+		}
+		fmt.Fprintf(b, "- %s, got %s\n", e.label, strings.Join(parts, ", "))
+	}
+}
+
+// Markdown renders reports as a Markdown document. Several runs of the same
+// model configuration (--repeat) are summarised together.
 func Markdown(reports []*Report, d *Dataset) string {
 	var b strings.Builder
 	total := 0
@@ -349,43 +489,127 @@ func Markdown(reports []*Report, d *Dataset) string {
 		total += len(m.Cases)
 	}
 	fmt.Fprintf(&b, "Dataset: %d mysteries, %d labelled guesses (dataset version %d).\n\n", len(d.Mysteries), total, d.Version)
-	b.WriteString("| Model | Effort | Provider | Exact match | False-positive rate | False-negative rate | FP | FN | Yes/no answers | Errors | Avg latency | p95 latency | Cost / guess |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
-	for _, r := range reports {
-		answers := "–"
-		if r.Answers > 0 {
-			answers = fmt.Sprintf("%d/%d (%.1f%%)", r.AnswersRight, r.Answers, pct(r.AnswersRight, r.Answers))
-		}
-		fmt.Fprintf(&b, "| %s | %s | %s | %d/%d (%.1f%%) | %.1f%% | %.1f%% | %d | %d | %s | %d | %.0f ms | %.0f ms | $%.6f |\n",
-			r.Model, r.Effort, r.Provider, r.Exact, r.Cases, pct(r.Exact, r.Cases), 100*r.Counts.FPRate(), 100*r.Counts.FNRate(),
-			r.Counts.FP, r.Counts.FN, answers, r.Errors, r.AvgMS, r.P95MS, r.CostPerCase)
+	gs := groupRuns(reports)
+	repeated, hasAnswers := false, false
+	for _, g := range gs {
+		repeated = repeated || len(g) > 1
 	}
 	for _, r := range reports {
-		fmt.Fprintf(&b, "\n### %s (%s effort, %s provider)\n\n", r.Model, r.Effort, r.Provider)
+		hasAnswers = hasAnswers || r.Answers > 0
+	}
+
+	head, rule := "| Model | Effort | Provider |", "|---|---|---|"
+	if repeated {
+		head, rule = head+" Run |", rule+"---|"
+	}
+	head, rule = head+" Exact match | False-positive rate | False-negative rate | FP | FN |", rule+"---|---|---|---|---|"
+	if hasAnswers {
+		head, rule = head+" Yes/no answers | Misleading | Missing |", rule+"---|---|---|"
+	}
+	b.WriteString(head + " Errors | Avg latency | p95 latency | Cost / guess |\n" + rule + "---|---|---|---|\n")
+	for _, r := range reports {
+		fmt.Fprintf(&b, "| %s | %s | %s |", r.Model, r.Effort, r.Provider)
+		if repeated {
+			fmt.Fprintf(&b, " %d |", r.Run)
+		}
+		fmt.Fprintf(&b, " %d/%d (%.1f%%) | %.1f%% | %.1f%% | %d | %d |",
+			r.Exact, r.Cases, pct(r.Exact, r.Cases), 100*r.Counts.FPRate(), 100*r.Counts.FNRate(), r.Counts.FP, r.Counts.FN)
+		if hasAnswers {
+			if r.Answers > 0 {
+				fmt.Fprintf(&b, " %d/%d (%.1f%%) | %d | %d |", r.AnswersRight, r.Answers, pct(r.AnswersRight, r.Answers), r.AnswersMisleading, r.AnswersMissing)
+			} else {
+				b.WriteString(" – | – | – |")
+			}
+		}
+		fmt.Fprintf(&b, " %d | %.0f ms | %.0f ms | $%.6f |\n", r.Errors, r.AvgMS, r.P95MS, r.CostPerCase)
+	}
+
+	if repeated {
+		b.WriteString("\n### Across runs\n\nMean of the runs, with the lowest and highest run in brackets when they differ.\n\n")
+		head, rule = "| Model | Effort | Runs | Exact match | False-positive rate | False-negative rate |", "|---|---|---|---|---|---|"
+		if hasAnswers {
+			head, rule = head+" Yes/no answers | Misleading | Missing |", rule+"---|---|---|"
+		}
+		b.WriteString(head + " Errors | Cost / guess |\n" + rule + "---|---|\n")
+		for _, g := range gs {
+			r0 := g[0]
+			errs := 0
+			for _, r := range g {
+				errs += r.Errors
+			}
+			fmt.Fprintf(&b, "| %s | %s | %d | %s/%d | %s | %s |", r0.Model, r0.Effort, len(g),
+				spread(collect(g, func(r *Report) float64 { return float64(r.Exact) }), "%.1f", "%.0f"), r0.Cases,
+				spread(collect(g, func(r *Report) float64 { return 100 * r.Counts.FPRate() }), "%.1f%%", "%.1f%%"),
+				spread(collect(g, func(r *Report) float64 { return 100 * r.Counts.FNRate() }), "%.1f%%", "%.1f%%"))
+			if hasAnswers {
+				fmt.Fprintf(&b, " %s/%d | %s | %s |",
+					spread(collect(g, func(r *Report) float64 { return float64(r.AnswersRight) }), "%.1f", "%.0f"), r0.Answers,
+					spread(collect(g, func(r *Report) float64 { return float64(r.AnswersMisleading) }), "%.1f", "%.0f"),
+					spread(collect(g, func(r *Report) float64 { return float64(r.AnswersMissing) }), "%.1f", "%.0f"))
+			}
+			fmt.Fprintf(&b, " %d | $%.6f |\n", errs,
+				mean(collect(g, func(r *Report) float64 { return r.CostPerCase })))
+		}
+	}
+
+	for _, g := range gs {
+		r0 := g[0]
+		fmt.Fprintf(&b, "\n### %s (%s effort, %s provider", r0.Model, r0.Effort, r0.Provider)
+		if len(g) > 1 {
+			fmt.Fprintf(&b, ", %d runs", len(g))
+		}
+		b.WriteString(")\n\n")
 		b.WriteString("| Category | Exact match | False positives | False negatives |\n|---|---|---|---|\n")
-		cats := make([]string, 0, len(r.ExactByCat))
-		for c := range r.ExactByCat {
+		exact, counts := map[string][2]int{}, map[string]Counts{}
+		for _, r := range g {
+			for c, e := range r.ExactByCat {
+				s := exact[c]
+				exact[c] = [2]int{s[0] + e[0], s[1] + e[1]}
+			}
+			for c, n := range r.ByCategory {
+				s := counts[c]
+				s.FP += n.FP
+				s.FN += n.FN
+				counts[c] = s
+			}
+		}
+		cats := make([]string, 0, len(exact))
+		for c := range exact {
 			cats = append(cats, c)
 		}
 		sort.Strings(cats)
 		for _, c := range cats {
-			e := r.ExactByCat[c]
-			fmt.Fprintf(&b, "| %s | %d/%d | %d | %d |\n", c, e[0], e[1], r.ByCategory[c].FP, r.ByCategory[c].FN)
+			fmt.Fprintf(&b, "| %s | %d/%d | %d | %d |\n", c, exact[c][0], exact[c][1], counts[c].FP, counts[c].FN)
 		}
-		if len(r.Misses) > 0 {
-			b.WriteString("\nMismatches:\n\n")
+		var misses, misleading, missing []outcome
+		for _, r := range g {
 			for _, m := range r.Misses {
-				fmt.Fprintf(&b, "- [%s / %s] %q — expected %v, got %v\n", m.Mystery, m.Category, m.Guess, m.Expected, m.Got)
+				misses = append(misses, outcome{key: m.Mystery + "\x00" + m.Guess,
+					label: fmt.Sprintf("[%s / %s] %q — expected %v", m.Mystery, m.Category, m.Guess, m.Expected), got: fmt.Sprint(m.Got)})
 			}
-		}
-		if len(r.AnswerMisses) > 0 {
-			b.WriteString("\nWrong yes/no answers:\n\n")
 			for _, m := range r.AnswerMisses {
-				fmt.Fprintf(&b, "- [%s / %s] %q — expected %s, got %s\n", m.Mystery, m.Category, m.Guess, m.Expected, m.Got)
+				o := outcome{key: m.Mystery + "\x00" + m.Guess,
+					label: fmt.Sprintf("[%s / %s] %q — expected %s", m.Mystery, m.Category, m.Guess, m.Expected), got: m.Got}
+				if m.Kind == AnswerMissing {
+					missing = append(missing, o)
+				} else {
+					misleading = append(misleading, o)
+				}
 			}
 		}
+		writeOutcomes(&b, "Mismatches:", misses, len(g))
+		writeOutcomes(&b, "Misleading yes/no answers (the player is told something untrue):", misleading, len(g))
+		writeOutcomes(&b, "Missing yes/no answers (no answer where one was due):", missing, len(g))
 	}
 	return b.String()
+}
+
+func mean(vals []float64) float64 {
+	sum := 0.0
+	for _, v := range vals {
+		sum += v
+	}
+	return sum / float64(len(vals))
 }
 
 func pct(a, b int) float64 {
@@ -402,8 +626,12 @@ func Main(args []string, out io.Writer) error {
 	jsonOut := fs.String("json", "", "also write the full results to this JSON file")
 	concurrency := fs.Int("concurrency", 4, "parallel requests")
 	set := fs.String("set", "held-out", "which cases to run: held-out (fragment verdicts) or answers (yes/no answers)")
+	repeat := fs.Int("repeat", 1, "run every model this many times; answers vary between runs, so compare means")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *repeat < 1 || *repeat > 10 {
+		return fmt.Errorf("-repeat must be between 1 and 10")
 	}
 	// The benchmark needs no database; satisfy configuration validation.
 	cfg, err := config.LoadFrom(func(k string) string {
@@ -471,12 +699,20 @@ func Main(args []string, out io.Writer) error {
 	}
 	var reports []*Report
 	for _, mc := range configs {
-		fmt.Fprintf(os.Stderr, "running %s (%s)…\n", mc.Model, mc.Effort)
-		reports = append(reports, Run(context.Background(), cfg, client, rec, d, mc, *concurrency, log))
+		for run := 1; run <= *repeat; run++ {
+			if *repeat > 1 {
+				fmt.Fprintf(os.Stderr, "running %s (%s), run %d of %d…\n", mc.Model, mc.Effort, run, *repeat)
+			} else {
+				fmt.Fprintf(os.Stderr, "running %s (%s)…\n", mc.Model, mc.Effort)
+			}
+			r := Run(context.Background(), cfg, client, rec, d, mc, *concurrency, log)
+			r.Run = run
+			reports = append(reports, r)
+		}
 	}
 	fmt.Fprint(out, Markdown(reports, d))
 	if *jsonOut != "" {
-		b, _ := json.MarshalIndent(map[string]any{"dataset_version": d.Version, "reports": reports}, "", "  ")
+		b, _ := json.MarshalIndent(map[string]any{"set": *set, "dataset_version": d.Version, "reports": reports}, "", "  ")
 		if err := os.WriteFile(*jsonOut, append(b, '\n'), 0o600); err != nil {
 			return err
 		}

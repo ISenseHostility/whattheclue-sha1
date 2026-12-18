@@ -322,6 +322,13 @@ zal zullen zou zouden moet moeten moest mag mogen wil willen wilde gaat gaan gin
 
 var whWords = wordSet(`what why how who whom whose which where when wat waarom hoe wie welke welk waar wanneer`)
 
+// isOpenQuestion reports whether a guess starts with a question word
+// ("why", "waarom"), so that it asks for more than a yes or no.
+func isOpenQuestion(guess string) bool {
+	words := tokens(guess)
+	return len(words) > 0 && whWords[words[0]]
+}
+
 // answerGuess is the mock's yes/no host. It answers questions and statements
 // alike, and it does not understand language either: a guess that brings in
 // anything the full story does not contain is answered no, and one that stays
@@ -330,7 +337,7 @@ var whWords = wordSet(`what why how who whom whose which where when wat waarom h
 // gets no answer.
 func answerGuess(m *mockMystery, guess string) string {
 	words := tokens(guess)
-	if len(words) == 0 || whWords[words[0]] {
+	if len(words) == 0 || isOpenQuestion(guess) {
 		return "no_answer"
 	}
 	question := questionStarts[words[0]] || strings.HasSuffix(strings.TrimSpace(guess), "?")

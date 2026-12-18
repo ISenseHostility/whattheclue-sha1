@@ -173,7 +173,11 @@
           "guess": "Does the weather matter",
           "expect": [],
           "answer": "no",
-          "category": "meta"
+          "category": "meta",
+          "also_accept": [
+            "irrelevant"
+          ],
+          "note": "\"irrelevant\" says the same thing to the player as \"no\""
         },
         {
           "guess": "The audience was impressed?",

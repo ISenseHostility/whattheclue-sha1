@@ -42,10 +42,11 @@ func referee(h *testapp.Harness, pairs ...string) {
 		Verdict string `json:"verdict"`
 	}
 	out := struct {
-		Evaluations []ev   `json:"evaluations"`
+		Form        string `json:"form"`
 		Answer      string `json:"answer"`
+		Evaluations []ev   `json:"evaluations"`
 		Assessment  string `json:"guess_assessment"`
-	}{Answer: "no_answer", Assessment: "specific"}
+	}{Form: "no_claim", Answer: "irrelevant", Assessment: "specific"}
 	for i := 0; i+1 < len(pairs); i += 2 {
 		out.Evaluations = append(out.Evaluations, ev{pairs[i], pairs[i+1]})
 	}
