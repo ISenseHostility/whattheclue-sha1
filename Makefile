@@ -95,10 +95,13 @@ docker: ## Build the production image as $(IMAGE):$(TAG)
 docker-push: docker ## Push $(IMAGE):$(TAG) (IMAGE must include the registry)
 	docker push $(IMAGE):$(TAG)
 
+# The templates leave the passwords and keys empty; placeholders stand in here.
+STACK_CONFIG_PLACEHOLDERS = POSTGRES_PASSWORD=placeholder SESSION_SECRET=placeholder ANTHROPIC_API_KEY=placeholder
+
 .PHONY: stack-config
 stack-config: ## Render both Swarm stacks to check their syntax
-	@set -a; . deploy/production.env.example; set +a; docker stack config -c deploy/stack.production.yml >/dev/null && echo "production stack OK"
-	@set -a; . deploy/staging.env.example; set +a; docker stack config -c deploy/stack.staging.yml >/dev/null && echo "staging stack OK"
+	@set -a; . deploy/production.env.example; $(STACK_CONFIG_PLACEHOLDERS); set +a; docker stack config -c deploy/stack.production.yml >/dev/null && echo "production stack OK"
+	@set -a; . deploy/staging.env.example; $(STACK_CONFIG_PLACEHOLDERS); set +a; docker stack config -c deploy/stack.staging.yml >/dev/null && echo "staging stack OK"
 
 .PHONY: clean
 clean: ## Remove build output
