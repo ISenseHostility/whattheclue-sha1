@@ -192,8 +192,8 @@ type Guess struct {
 	Body     string
 	Outcome  string
 	Revealed int
-	// Answer is the referee's answer when the guess is a yes/no question
-	// ("yes", "no" or "irrelevant"), and empty otherwise.
+	// Answer is the referee's answer to the guess ("yes", "no" or
+	// "irrelevant"), and empty when it cannot be answered with yes or no.
 	Answer    string
 	CreatedAt time.Time
 }

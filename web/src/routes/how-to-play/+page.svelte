@@ -30,8 +30,8 @@
 			<p class="num text-sm text-amber">02</p>
 			<h2 class="mt-1 text-xl">Say what you think happened, or ask</h2>
 			<p class="mt-2 text-soft">
-				Write a theory in your own words, in English or Dutch. You don't need the exact wording — the meaning is what counts. You can also ask a
-				yes/no question, like “Is there a train?”, and the referee answers it.
+				Write a theory in your own words, in English or Dutch, or ask a yes/no question, like “Is there a train?”. You don't need the exact
+				wording — the meaning is what counts. The referee answers every guess with yes or no.
 			</p>
 		</li>
 		<li class="card p-5">
@@ -66,13 +66,13 @@
 			<li><strong>“Warm — you're onto something.”</strong> Close to a hidden part, but not quite there. Be more specific.</li>
 		</ul>
 
-		<h2>Asking questions</h2>
-		<p>Not sure where to start? Ask a question that can be answered with yes or no. The referee knows the whole story and answers:</p>
+		<h2>Yes, no, or doesn't matter</h2>
+		<p>The referee knows the whole story and answers every question and every theory:</p>
 		<ul>
-			<li><strong>“Yes.”</strong> or <strong>“No.”</strong> For a story about a music box that plays by itself at night, “Is there a train?” gets a yes and “Is the old owner involved?” gets a no.</li>
+			<li><strong>“Yes.”</strong> or <strong>“No.”</strong> For a story about a music box that plays by itself at night, “Is there a train?” and “a train makes it play” get a yes; “Is the old owner involved?” and “the old owner is haunting the shop” get a no.</li>
 			<li><strong>“That doesn't matter to the story.”</strong> The story doesn't say, and it makes no difference to the explanation.</li>
 			<li>Questions that can't be answered with yes or no (“Why did he leave?”) get no answer.</li>
-			<li>A question costs a point, just like a guess. A question that already describes a hidden part (“Was someone hiding under the bed?”) uncovers it.</li>
+			<li>A question costs a point, just like a theory. A question that already describes a hidden part (“Was someone hiding under the bed?”) uncovers it.</li>
 		</ul>
 
 		<h2>Good guesses</h2>

@@ -167,11 +167,13 @@ func TestMockAnswersYesNoQuestions(t *testing.T) {
 		"Did a cat knock over the music box?": "no",
 		"Is er een trein onder de winkel?":    "yes",
 		"Is it raining?":                      "irrelevant",
-		"There is a train under the shop":     "not_a_question",
-		"Why does the music box play?":        "not_a_question",
+		"There is a train under the shop":     "yes",
+		"A cat knocked over the music box":    "no",
+		"The weather is lovely today":         "no_answer",
+		"Why does the music box play?":        "no_answer",
 	}
 	for q, want := range cases {
-		if got := answerQuestion(box, q); got != want {
+		if got := answerGuess(box, q); got != want {
 			t.Errorf("%q: answer %q, want %q", q, got, want)
 		}
 	}

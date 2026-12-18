@@ -322,19 +322,18 @@ zal zullen zou zouden moet moeten moest mag mogen wil willen wilde gaat gaan gin
 
 var whWords = wordSet(`what why how who whom whose which where when wat waarom hoe wie welke welk waar wanneer`)
 
-// answerQuestion is the mock's yes/no host. It does not understand language
-// either: a question about nothing in the story is irrelevant, a question that
-// brings in anything the full story does not contain is answered no, and a
-// question that stays within the story is answered yes.
-func answerQuestion(m *mockMystery, guess string) string {
+// answerGuess is the mock's yes/no host. It answers questions and statements
+// alike, and it does not understand language either: a guess that brings in
+// anything the full story does not contain is answered no, and one that stays
+// within the story is answered yes. A question about nothing in the story is
+// irrelevant; a statement about nothing in the story, or an open question,
+// gets no answer.
+func answerGuess(m *mockMystery, guess string) string {
 	words := tokens(guess)
-	if len(words) == 0 {
-		return "not_a_question"
+	if len(words) == 0 || whWords[words[0]] {
+		return "no_answer"
 	}
 	question := questionStarts[words[0]] || strings.HasSuffix(strings.TrimSpace(guess), "?")
-	if !question || whWords[words[0]] {
-		return "not_a_question"
-	}
 	known := concepts(m.VisibleStory + " " + m.Question)
 	for _, f := range m.Fragments {
 		for c := range concepts(f.Text + " " + strings.Join(f.RequiredFacts, " ")) {
@@ -351,8 +350,10 @@ func answerQuestion(m *mockMystery, guess string) string {
 		}
 	}
 	switch {
-	case overlap == 0:
+	case overlap == 0 && question:
 		return "irrelevant"
+	case overlap == 0:
+		return "no_answer"
 	case unknown > 0:
 		return "no"
 	}

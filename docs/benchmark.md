@@ -59,6 +59,12 @@ answers questions about the puzzle itself ("is it relevant why the room is
 silent?"). `not_a_question` is no longer a way to avoid choosing an answer.
 Fragment verdicts are unchanged.
 
+Referee prompt `eval-v8` answers statements as well as questions: "a train
+makes it play" gets `yes` like "is there a train?". The output field is renamed
+from `question_answer` to `answer`, and `not_a_question` to `no_answer`, which
+is left for open questions ("why did he leave?") and text that says nothing
+about the story. Fragment verdicts are unchanged.
+
 ## Metrics
 
 - **Exact match:** the set of uncovered fragments equals the label.

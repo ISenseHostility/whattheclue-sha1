@@ -43,9 +43,9 @@ func referee(h *testapp.Harness, pairs ...string) {
 	}
 	out := struct {
 		Evaluations []ev   `json:"evaluations"`
-		Answer      string `json:"question_answer"`
+		Answer      string `json:"answer"`
 		Assessment  string `json:"guess_assessment"`
-	}{Answer: "not_a_question", Assessment: "specific"}
+	}{Answer: "no_answer", Assessment: "specific"}
 	for i := 0; i+1 < len(pairs); i += 2 {
 		out.Evaluations = append(out.Evaluations, ev{pairs[i], pairs[i+1]})
 	}
@@ -153,9 +153,10 @@ func TestGuessFeedbackAndScoring(t *testing.T) {
 	if hit.Guess.Revealed < 1 || hit.State.GuessCount != 2 || hit.State.FoundCount != hit.Guess.Revealed {
 		t.Fatalf("hit = %+v, found %d", hit.Guess, hit.State.FoundCount)
 	}
-	wantMsg := "You uncovered part of the story."
+	// A correct statement is answered "yes" like a correct question.
+	wantMsg := "Yes. You uncovered part of the story."
 	if hit.Guess.Revealed > 1 {
-		wantMsg = fmt.Sprintf("You uncovered %d parts of the story.", hit.Guess.Revealed)
+		wantMsg = fmt.Sprintf("Yes. You uncovered %d parts of the story.", hit.Guess.Revealed)
 	}
 	if hit.Guess.Message != wantMsg {
 		t.Errorf("message = %q, want %q", hit.Guess.Message, wantMsg)
@@ -230,7 +231,8 @@ func TestYesNoQuestions(t *testing.T) {
 		{"Is there someone in the room?", "yes"},
 		{"Is his wife hiding in the room?", "no"},
 		{"Is it raining outside?", "irrelevant"},
-		{"He saw something odd in the photo", ""},
+		// Statements are answered too: true, false or beside the point.
+		{"He saw something odd in the photo", "no"},
 		{"Why did he flee?", ""},
 	}
 	for i, s := range steps {
@@ -246,7 +248,7 @@ func TestYesNoQuestions(t *testing.T) {
 	}
 	// Answers and their messages survive a reload of the game.
 	st := h.State(a, tut)
-	if st.Guesses[0].Answer != "yes" || st.Guesses[0].Message != "Yes. No new discoveries." || st.Guesses[1].Answer != "no" || st.Guesses[3].Answer != "" {
+	if st.Guesses[0].Answer != "yes" || st.Guesses[0].Message != "Yes. No new discoveries." || st.Guesses[1].Answer != "no" || st.Guesses[3].Answer != "no" || st.Guesses[4].Answer != "" {
 		t.Errorf("stored guesses = %+v", st.Guesses)
 	}
 
@@ -268,7 +270,7 @@ func TestWarmGuess(t *testing.T) {
 	if close.Guess.Outcome != store.OutcomeWarm || close.Guess.Revealed != 0 || close.State.FoundCount != 0 || close.State.GuessCount != 1 {
 		t.Fatalf("close guess = %+v, found %d", close.Guess, close.State.FoundCount)
 	}
-	if close.Guess.Message != "Warm — you're onto something. Be more specific." {
+	if close.Guess.Message != "Yes. Warm — you're onto something. Be more specific." {
 		t.Errorf("message = %q", close.Guess.Message)
 	}
 	// The warm outcome survives a reload of the game.
@@ -311,7 +313,7 @@ func TestOneGuessCanUncoverSeveralFragments(t *testing.T) {
 	if res.Guess.Revealed < 2 || res.State.GuessCount != 1 {
 		t.Fatalf("combined guess revealed %d fragments for %d points", res.Guess.Revealed, res.State.GuessCount)
 	}
-	if res.Guess.Message != fmt.Sprintf("You uncovered %d parts of the story.", res.Guess.Revealed) {
+	if res.Guess.Message != fmt.Sprintf("Yes. You uncovered %d parts of the story.", res.Guess.Revealed) {
 		t.Errorf("message = %q", res.Guess.Message)
 	}
 }

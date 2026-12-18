@@ -107,8 +107,9 @@ type GuessView struct {
 	Text     string `json:"text"`
 	Outcome  string `json:"outcome"`
 	Revealed int    `json:"revealed"`
-	// Answer is set when the guess was a yes/no question: "yes", "no" or
-	// "irrelevant" (it does not matter to the story).
+	// Answer is the referee's answer to the guess, question or statement:
+	// "yes", "no" or "irrelevant" (it does not matter to the story). It is
+	// empty when the guess cannot be answered with yes or no.
 	Answer  string `json:"answer,omitempty"`
 	Message string `json:"message"`
 }
@@ -159,8 +160,8 @@ type RankView struct {
 	Total int `json:"total"`
 }
 
-// Message returns the feedback line for a guess: the answer, when the guess
-// was a yes/no question, followed by what the guess uncovered.
+// Message returns the feedback line for a guess: the referee's answer, when
+// the guess could be answered with yes or no, followed by what it uncovered.
 func Message(outcome string, revealed int, answer string) string {
 	switch answer {
 	case evaluator.AnswerYes:
