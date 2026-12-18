@@ -97,10 +97,10 @@ printf '%s' "$STAGING_SMTP_PASSWORD" | docker secret create whattheclue_staging_
 
 ### 1.4 The image
 
-CI publishes `ghcr.io/<owner>/whattheclue` with immutable tags: `sha-<12 hex>`
-for every commit on `main`, and `vX.Y.Z` for release tags. There is no `latest`.
-If the registry is private, add it in Portainer under *Registries* so the nodes
-can pull.
+The manual *Release main* workflow (section 6) publishes
+`registry.jarno.cc/whattheclue` with an immutable tag, `sha-<12 hex>`, for the
+commit at the tip of `main`. There is no `latest`. Add the registry in
+Portainer under *Registries* so the nodes can pull.
 
 To build and push by hand instead:
 
@@ -224,7 +224,8 @@ An existing account can be promoted or demoted:
 
 ## 6. Updating: rolling deployments
 
-1. CI publishes a new tag (`sha-…` or `vX.Y.Z`).
+1. The *Release main* workflow (or `make docker-push`) publishes a new tag
+   (`sha-…`).
 2. In Portainer open the stack, change `APP_IMAGE_TAG`, choose
    *Update the stack*. (Or run the *Deploy* workflow in GitHub Actions, see
    below.)
@@ -260,23 +261,32 @@ start-up, so nothing changes until the service is redeployed.
 the stack, or `docker service rollback <stack>_app`. Database migrations are
 not rolled back automatically; see `docs/backup-restore.md`.
 
-### Optional: deploy from GitHub Actions
+### Build and deploy from GitHub Actions
 
-Portainer can expose a webhook per stack (*Stack → Webhooks*, available for
-stacks deployed from a Git repository). Store the URLs as repository secrets:
+Both workflows are started by a person; nothing runs on a push. Portainer can
+expose a webhook per stack (*Stack → Webhooks*, available for stacks deployed
+from a Git repository). Store these as repository secrets:
 
-- `PORTAINER_STAGING_WEBHOOK_URL`
+- `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`: login for `registry.jarno.cc`
 - `PORTAINER_PRODUCTION_WEBHOOK_URL`
+- `PORTAINER_STAGING_WEBHOOK_URL` (only if you use staging)
 
 Then:
 
+- the **Release main** workflow (*Actions → Release main → Run workflow*)
+  builds the current tip of `main` (whichever branch is selected in the
+  dialog), pushes `registry.jarno.cc/whattheclue:sha-<12 hex>` and calls the
+  webhook of the chosen environment with
+  `?APP_IMAGE=registry.jarno.cc/whattheclue&APP_IMAGE_TAG=<tag>`. It stops
+  before building if a secret is missing. It does not run the tests: run
+  `make check` before merging to `main`.
 - the **Deploy** workflow (*Actions → Deploy → Run workflow*) asks for an
-  environment and an image tag, checks that the image exists and calls the
-  webhook with `?APP_IMAGE_TAG=<tag>`. Production is only ever deployed this
-  way, by a person; add required reviewers to the `production` environment in
-  GitHub for a second pair of eyes.
-- setting the repository variable `STAGING_AUTO_DEPLOY=true` makes every
-  successful build on `main` call the staging webhook.
+  environment and an image tag, checks that the image exists in the registry
+  and calls the webhook with `?APP_IMAGE_TAG=<tag>`. Use it to go back to an
+  earlier tag without rebuilding.
+
+Add required reviewers to the `production` environment in GitHub for a second
+pair of eyes.
 
 Whether Portainer applies variables passed in the webhook URL depends on its
 edition and version. Check once on staging that the running tag changed

@@ -57,7 +57,7 @@ fmt: ## Format Go code
 lint: ## Go vet, gofmt check, golangci-lint (when installed) and frontend lint
 	@test -z "$$(gofmt -l cmd internal tools)" || (echo "gofmt needed:"; gofmt -l cmd internal tools; exit 1)
 	go vet $(GO_PKGS)
-	@if command -v golangci-lint >/dev/null; then golangci-lint run $(GO_PKGS); else echo "golangci-lint not installed; skipped (CI runs it)"; fi
+	@if command -v golangci-lint >/dev/null; then golangci-lint run $(GO_PKGS); else echo "golangci-lint not installed; skipped"; fi
 	cd web && npm run lint && npm run check
 
 .PHONY: test
@@ -85,7 +85,7 @@ loadtest: ## Basic load test against a running local server (mock provider)
 	go run ./tools/loadtest
 
 .PHONY: check
-check: lint test e2e ## Everything CI runs, locally
+check: lint test e2e ## Lint, tests and browser tests
 
 .PHONY: docker
 docker: ## Build the production image as $(IMAGE):$(TAG)

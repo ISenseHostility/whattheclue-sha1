@@ -203,7 +203,7 @@ The admin area is at `/admin`.
 
 ```bash
 make docker                                      # whattheclue:sha-<commit>
-make docker-push IMAGE=ghcr.io/you/whattheclue   # build and push that tag
+make docker-push IMAGE=registry.example.com/whattheclue   # build and push that tag
 ```
 
 The image is a multi-stage build: Node builds the frontend, Go compiles one
@@ -213,8 +213,8 @@ compiler or development dependency, has a health check and stops gracefully on
 `SIGTERM`. Base images can be replaced with the `NODE_IMAGE`, `GO_IMAGE` and
 `RUNTIME_IMAGE` build arguments (for a registry mirror).
 
-CI does the same on every push to `main` (`sha-<12 hex>`) and for release tags
-(`vX.Y.Z`); see section 11.
+The manual *Release main* workflow does the same for the tip of `main`
+(`sha-<12 hex>`) and pushes to `registry.jarno.cc`; see section 11.
 
 ## 7. Deploy staging through Portainer
 
@@ -274,15 +274,15 @@ The day changes at midnight in `APP_TIMEZONE` (default `Europe/Amsterdam`).
 
 ## 11. Rolling deployments
 
-Publishing and deploying are separate steps.
+Nothing is built, tested or deployed automatically. Run `make check` before
+merging to `main`; there is no CI workflow that does it for you.
 
-- **CI** (`.github/workflows/ci.yml`) lints and tests everything on every push
-  and pull request, builds the image, scans it for vulnerabilities and renders
-  the stack files. On `main` and on `vX.Y.Z` tags it publishes the image under
-  immutable tags.
-- **Deploying** means changing `APP_IMAGE_TAG` and updating the stack, in
-  Portainer or with the manual *Deploy* workflow
-  (`.github/workflows/deploy.yml`). Production is never deployed automatically.
+- **Release main** (`.github/workflows/release-main.yml`) is started by hand.
+  It builds the tip of `main`, pushes it to `registry.jarno.cc` under an
+  immutable `sha-<12 hex>` tag and calls the Portainer webhook.
+- **Deploy** (`.github/workflows/deploy.yml`), also manual, redeploys a tag
+  that is already in the registry, for example to roll back. The same can be
+  done in Portainer by changing `APP_IMAGE_TAG` and updating the stack.
 
 Swarm starts the new container first, waits for it to be healthy, then stops
 the old one, which finishes its requests before exiting. If the new container

@@ -18,7 +18,7 @@ release, and what remains the operator's responsibility.
 |---|---|
 | API responses | A fragment's text is returned only when the requesting player has discovered it or has finished that mystery. Until then the API sends position and status only: no text, no length, no word count, no criteria, no required facts. |
 | HTML and accessibility tree | Redaction bars are decorative elements with widths taken from a fixed pattern by position, not from the text. Screen readers hear "hidden part 2 of 4". |
-| JavaScript bundle and source maps | The bundle contains no mystery data; everything is fetched at runtime. Production builds ship no source maps (checked in CI). |
+| JavaScript bundle and source maps | The bundle contains no mystery data; everything is fetched at runtime. Production builds ship no source maps. |
 | Browser storage | The game state is never stored in the browser. `localStorage` holds only the theme. |
 | Future mysteries | Only today's and past mysteries are addressable. Future dates and unscheduled mysteries return 404 to non-administrators. |
 | Referee | The model's reasoning and per-fragment verdicts are not returned. A player learns only which fragments were uncovered. "Partial" matches are not disclosed, so the referee cannot be used as a hot-or-cold oracle for individual facts. |
@@ -101,7 +101,7 @@ release, and what remains the operator's responsibility.
   use Docker secrets for the database password, session secret, API key and
   SMTP password.
 - No secret is sent to the browser. `GET /api/v1/config` returns only public
-  values. The built frontend is checked in CI for secret-like strings.
+  values. The built frontend was checked for secret-like strings.
 - Secrets are not logged. Configuration errors name the variable, never its
   value.
 - The repository contains no credentials: `.env` and `deploy/*.env` are
@@ -114,8 +114,8 @@ release, and what remains the operator's responsibility.
 - Distroless runtime image, non-root user, no shell or package manager, one
   static binary.
 - No host ports are published; the database is on a private internal network.
-- CI runs `govulncheck` on the Go code and a Trivy scan of the image, and
-  fails on fixable high or critical findings.
+- There is no automated vulnerability scan. Run `govulncheck` on the Go code
+  and a Trivy scan of the image by hand before a release.
 - Dependencies are pinned by `go.sum` and `package-lock.json`; images are
   published under immutable tags.
 
